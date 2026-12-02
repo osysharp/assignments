@@ -67,7 +67,8 @@ AgentCast ThePlantsAgents(Disruption d) {
       Says.HandBack(new StockReading { Says = "120 housings in the Malmö warehouse." })))
     .PlaysAbout<ImpactAnalyst>("The orders at risk in Nordics", Assesses(nordics, 80))
     .PlaysAbout<ImpactAnalyst>("The orders at risk in DACH", Assesses(dach, 60))
-    // The UK's order book is the long one: one answer of 1000 tokens in and 600 out costs 4000 of the analyst's 6000.
+    // The UK's order book is the long one: one answer of 1000 tokens in and 600 out costs 4000 of the analyst's 8000, and
+    // what is left is less than its next call holds (tests/model/app.osy, ResponseCoordinator.Delegates).
     .PlaysAbout<ImpactAnalyst>("The orders at risk in UK", Assesses(uk, 30, 1000, 600))
     .PlaysAbout<RecoveryPlanner>("Nordics needs 80 housings this month", AgentScript.Of(
       Says.Tool("Nordic orders are the largest, and a margin of 20 covers breakage in transit.", Actions.Of(ReserveStock), HousingsArgs(nordics, 100)),
@@ -83,7 +84,7 @@ AgentCast ThePlantsAgents(Disruption d) {
       Says.Tool(Actions.Of(WaitForStock), HousingsArgs(uk, 30)),
       Says.HandBack(new RegionPlan { Waiting = 30, Why = "Nothing is left in Malmö: the UK waits its turn for 30." })))
     .PlaysAbout<RecoveryPlanner>("Nordics needs 80 housings and now holds 50", AgentScript.Of(
-      Says.Tool(Actions.Of(ListItems), "{\"assignment\":\"" + (nordics.Job == null ? Guid.Empty : nordics.Job!.Id).ToString() + "\"}"),
+      Says.Tool(Actions.Of(AgentFindings.ListItems), "{\"assignment\":\"" + (nordics.Job == null ? Guid.Empty : nordics.Job!.Id).ToString() + "\"}"),
       Says.Tool("Orders 14 to 19 are not due at the customer's site until June: move those, and ship the rest now.", Actions.Of(DeferOrders), HousingsArgs(nordics, 30)),
       Says.HandBack(new RegionPlan { FromStock = 50, Deferred = 30, Why = "50 ship now; orders needing 30 move to June." })));
 }
