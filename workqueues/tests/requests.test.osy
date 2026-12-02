@@ -30,13 +30,13 @@ void the_queue_and_the_audit_show_every_unresolved_item() {
     Assert.Equal("Press P-200 faults intermittently", mine[0].WaitingLabel);
     // …and the job itself is not his to read.
     Assert.Equal(0, Assignment.Count());
-    Assert.Null(AssignmentTagOf(mine[0].Id));
+    Assert.Null(AssignmentTag.OfRequest(mine[0].Id));
   }
   // The technician finds his, and — being on the job — which job it is part of.
   runas (Tariq) {
     var mine = Requests.Mine().Single();
     Assert.Equal("When can you be on site?", mine.Title);
-    var tag = AssignmentTagOf(mine.Id)!;
+    var tag = AssignmentTag.OfRequest(mine.Id)!;
     Assert.Equal("Press P-200 faults intermittently", tag.Title);
     Assert.Equal("0 of 3 met", tag.Progress);
   }
@@ -50,7 +50,7 @@ void the_queue_and_the_audit_show_every_unresolved_item() {
     Assert.Equal(WorkKind.Request, open[0].Kind);
     Assert.Equal(["Carl Lind", "Tariq Aziz"], ConditionsOf(a).NextStepWith);
     Assert.Equal(2, AssignmentRequests.Open(a).Count);
-    Assert.Equal(2, AssignmentRequestIds(job).Count);
+    Assert.Equal(2, AssignmentRequests.Waiting(job).Count);
     var trail = ActivityOf(a).Select(l => l.Said).ToList();
     Assert.Contains("Request: Approve the cost of the repair?", trail);
     Assert.Contains("Request: When can you be on site?", trail);
@@ -173,7 +173,7 @@ void what_an_agent_proposes_while_working_for_an_assignment_is_the_assignments_t
   runas (Tariq) {
     var mine = Requests.Mine().Single();
     Assert.Equal("Diagnoser proposes: Order a part", mine.Title);
-    Assert.Equal("Press P-200 faults intermittently", AssignmentTagOf(mine.Id)!.Title);
+    Assert.Equal("Press P-200 faults intermittently", AssignmentTag.OfRequest(mine.Id)!.Title);
     AnswerRequest(mine, RequestAnswer.Approve());
     Background.Settle();
     Workflow.Settle(AgentWait.Single());

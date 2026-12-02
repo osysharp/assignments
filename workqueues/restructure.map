@@ -1,0 +1,17 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Assignments.WorkQueues.AMissedDateIsOnTheTrail -> Osysharp.Assignments.WorkQueues.AssignmentRequests.AMissedDateIsOnTheTrail
+Osysharp.Assignments.WorkQueues.ANewDateMovesWithIt -> Osysharp.Assignments.WorkQueues.AssignmentRequests.ANewDateMovesWithIt
+Osysharp.Assignments.WorkQueues.AgentWorkWaits -> Osysharp.Assignments.WorkQueues.AssignmentRequests.AgentWorkWaits
+Osysharp.Assignments.WorkQueues.AssignmentRequestIds -> Osysharp.Assignments.WorkQueues.AssignmentRequests.Waiting
+Osysharp.Assignments.WorkQueues.AssignmentTagOf -> Osysharp.Assignments.WorkQueues.AssignmentTag.OfRequest
+Osysharp.Assignments.WorkQueues.AssignmentWaits -> Osysharp.Assignments.WorkQueues.AssignmentRequests.AssignmentWaits
+Osysharp.Assignments.WorkQueues.AttachRequest -> Osysharp.Assignments.WorkQueues.AssignmentRequests.Attach
+Osysharp.Assignments.WorkQueues.AttachWhatAnAgentAsks -> Osysharp.Assignments.WorkQueues.AssignmentRequests.AttachWhatAnAgentAsks
+Osysharp.Assignments.WorkQueues.ClosedWhenAnswered -> Osysharp.Assignments.WorkQueues.AssignmentRequests.ClosedWhenAnswered
+Osysharp.Assignments.WorkQueues.ClosedWhenCalledOff -> Osysharp.Assignments.WorkQueues.AssignmentRequests.ClosedWhenCalledOff
+Osysharp.Assignments.WorkQueues.ClosedWhenItRanOut -> Osysharp.Assignments.WorkQueues.AssignmentRequests.ClosedWhenItRanOut
+Osysharp.Assignments.WorkQueues.OpenRequestIds -> Osysharp.Assignments.WorkQueues.AssignmentRequests.OpenIds
+Osysharp.Assignments.WorkQueues.OpenWorkOf -> Osysharp.Assignments.WorkQueues.AssignmentRequests.OpenWorkOf
+Osysharp.Assignments.WorkQueues.RemindersAreOnTheTrail -> Osysharp.Assignments.WorkQueues.AssignmentRequests.RemindersAreOnTheTrail
+Osysharp.Assignments.WorkQueues.RequestWork -> Osysharp.Assignments.WorkQueues.AssignmentRequests.RequestWork

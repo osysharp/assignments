@@ -1,0 +1,29 @@
+namespace Osysharp.Assignments.WorkQueues;
+
+using Osysharp.HumanRequests;
+using Osysharp.WorkQueues;
+
+/// The assignment a request is part of, for the request's item.
+public class AssignmentTag {
+  public Guid Id;
+  public string Title = "";
+  public string Goal = "";
+  /// How far it is: "2 of 3 met".
+  public string Progress = "";
+  public bool Open = true;
+  public string State = "";
+
+  /// The assignment a request is part of, as whoever is looking may read it. Null: none — or not theirs to read, as
+  /// for a customer who is asked something and is not on the job.
+  [Server, Authorize(IsAuthenticated)]
+  public static AssignmentTag? OfRequest(Guid request) {
+    var work = AssignmentWork.FirstOrDefault(w => w.SubjectType == AssignmentRequests.RequestWork && w.Subject == request);
+    if (work == null) { return null; }
+    var a = work!.Assignment;
+    var met = a.Criteria.Count(c => c.State != CriterionState.Unmet);
+    return new AssignmentTag {
+      Id = a.Id, Title = a.Title, Goal = a.Goal, Progress = met.ToString() + " of " + a.Criteria.Count.ToString() + " met",
+      Open = a.State == AssignmentState.Open, State = a.State.Label,
+    };
+  }
+}

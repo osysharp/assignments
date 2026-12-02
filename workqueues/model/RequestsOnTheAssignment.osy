@@ -1,0 +1,24 @@
+namespace Osysharp.Assignments.WorkQueues;
+
+using Osysharp.HumanRequests;
+using Osysharp.Assignments;
+using Osysharp.Ui;
+
+// On screen: who an assignment is waiting on, on the assignment's page; and which assignment a request is part of, on
+// the request's item in the inbox.
+
+/// ⭐ WHO AN ASSIGNMENT IS WAITING ON — drawn on every assignment's page (`AssignmentView`): each open request, of
+/// whom, since when, and whether it is late. Empty, it says so.
+[Contribution("Waiting on people")]
+component RequestsOnTheAssignment(Guid assignment) : AssignmentPanel {
+  List<Guid> ids = [];
+  bool loaded = false;
+  on mount {
+    ids = AssignmentRequests.Waiting(assignment);
+    loaded = true;
+  }
+  render {
+    if (!loaded) { Stack(gap: 2, label: "Waiting on people") { Skeleton(); Skeleton(SkeletonShape.HalfLine); } }
+    if (loaded) { WaitingOnPeople(requests: ids); }
+  }
+}

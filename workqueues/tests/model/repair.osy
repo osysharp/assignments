@@ -233,7 +233,7 @@ public class RepairPlan {
 public class InvestigateFault : Skill<Repair, FaultFinding> {
   public override string Description => "Find out why the press faults: have its log, its service history and the maker's manual read, and write down what they show.";
   public override string Instructions => "Read what the job already holds before anything else. Record what you conclude as a finding on the job.";
-  public override List<ActionInfo> Tools => [Actions.Of(ListItems), Actions.Of(ReadItem), Actions.Of(RecordFinding)];
+  public override List<ActionInfo> Tools => [Actions.Of(AgentFindings.ListItems), Actions.Of(AgentFindings.ReadItem), Actions.Of(AgentFindings.RecordFinding)];
   public override string Brief(Repair r) => $"Press {r.Machine.Serial} (machine id {r.Machine.Id}), look {r.Round}. The customer says: {r.Reported} The job's id is {r.Job.Id}.";
   // A model that cannot be reached is tried once more before the work gives up.
   public override RetryRule Retry => new RetryRule { Attempts = 2 };
@@ -243,7 +243,7 @@ public class InvestigateFault : Skill<Repair, FaultFinding> {
 public class PlanTheRepair : Skill<Repair, RepairPlan> {
   public override string Description => "Plan the repair: order the part it needs, and say what the customer is asked to approve.";
   public override string Instructions => "Order the smallest part that cures the cause. An hour on site is 95 euros.";
-  public override List<ActionInfo> Tools => [Actions.Of(ListItems), Actions.Of(ReadItem), Actions.Of(OrderPart)];
+  public override List<ActionInfo> Tools => [Actions.Of(AgentFindings.ListItems), Actions.Of(AgentFindings.ReadItem), Actions.Of(OrderPart)];
   public override string Brief(Repair r) => $"Press {r.Machine.Serial} (machine id {r.Machine.Id}), look {r.Round}. The cause: {r.Cause} The job's id is {r.Job.Id}.";
   public override string Names(string action, string argument, string value) => argument == "machine" ? MachineNamed(value) : value;
 }
@@ -255,7 +255,7 @@ public class ServiceCoordinator : Agent {
   public static Person Principal => new Person { Email = "coordinator@pressworks.example", DisplayName = "Service coordinator" };
   public override string Purpose => "You coordinate the repair of a customer's machine for a workshop.";
   public override List<SkillBase> Skills => [new InvestigateFault(), new PlanTheRepair()];
-  public override Permits May => new Permits { Alone = [Actions.Of(RecordFinding)], ProposeEveryTime = [Actions.Of(OrderPart)] };
+  public override Permits May => new Permits { Alone = [Actions.Of(AgentFindings.RecordFinding)], ProposeEveryTime = [Actions.Of(OrderPart)] };
   public override Delegation Delegates => new Delegation {
     To = [
       Specialist.Of<Diagnoser>(new ReadTheLog()),

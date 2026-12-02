@@ -9,7 +9,7 @@ work, and stays in step with it.
 ```osy
 use Osysharp.Assignments@2;
 use Osysharp.HumanRequests@1;
-use Osysharp.Assignments.WorkQueues@1;
+use Osysharp.Assignments.WorkQueues@2;
 
 var request = AssignmentRequests.Ask(job, new NewRequest {
   Kind = RequestKind.Approval, To = customer, Title = "Approve the cost of the repair?",
@@ -43,7 +43,7 @@ person asked finds out by being chased.
 | | |
 |---|---|
 | **Asking** | `AssignmentRequests.Ask(assignment, new NewRequest { … }, key:, branch:)` — the request, and a piece of attached work of kind `Request` that stands for it. |
-| **Reading** | `AssignmentRequests.Open(assignment)` · `AssignmentRequests.Of(request)` · `AssignmentRequestIds(assignment)` · `AssignmentTagOf(request)`. |
+| **Reading** | `AssignmentRequests.Open(assignment)` · `AssignmentRequests.Of(request)` · `AssignmentRequests.Waiting(assignment)` · `AssignmentTag.OfRequest(request)`. |
 | **Kept in step** | answered → the work is `Done`, with who and what; out of time → `Failed`; called off → `Cancelled`; late, reminded, given a new date → on the assignment's trail, and its date moves. |
 | **Agents** | a request that waits on a piece of an assignment's agent work is attached to the same assignment. |
 | **Screens** | "Waiting on people" on every assignment's page · "Part of …" on the request's item in the inbox, for whoever may read the assignment. |

@@ -59,7 +59,7 @@ void the_jobs_page_lists_who_it_waits_on_and_the_inbox_item_says_which_job() {
   Assert.Visible("Approve the cost of the repair?", within: "Mine list");
   runas (Carl) {
     var mine = Requests.Mine().Single();
-    Assert.Null(AssignmentTagOf(mine.Id));
+    Assert.Null(AssignmentTag.OfRequest(mine.Id));
   }
 
   // With the visit answered, the job waits on one person.

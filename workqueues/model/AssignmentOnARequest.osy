@@ -1,0 +1,29 @@
+namespace Osysharp.Assignments.WorkQueues;
+
+using Osysharp.WorkQueues;
+using Osysharp.HumanRequests;
+using Osysharp.Ui;
+
+/// ⭐ WHICH ASSIGNMENT A REQUEST IS PART OF — drawn above the request on its item in the inbox, for whoever may read
+/// the assignment: its title, the outcome wanted, and how far it is. Nothing for anybody else.
+[Contribution("Assignment")]
+component AssignmentOnARequest(HumanRequest item) : WorkItemDetail<HumanRequest> {
+  AssignmentTag? tag = null;
+  on mount { try { tag = AssignmentTag.OfRequest(item.Id); } catch (Exception ex) { tag = null; } }
+  render {
+    if (tag != null) {
+      Row(gap: 3, px: 5, pt: 4, align: Align.Start, label: "Part of an assignment") {
+        Box(pt: 1) { Icon(Icons.Folder, size: 14, color: Colors.TextMuted); }
+        Stack(gap: 1, minW: "0") {
+          Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+            Text("Part of", fontSize: FontSize.Label, color: Colors.TextMuted);
+            Text(tag.Title, fontSize: FontSize.Label, fontWeight: FontWeight.Semibold);
+            if (tag.Open) { Badge(tag.Progress, tone: Tone.Ghost); }
+            if (!tag.Open) { Badge(tag.State, tone: Tone.Ghost); }
+          }
+          if (tag.Goal != "") { Text(tag.Goal, fontSize: FontSize.Label, color: Colors.TextSecondary, maxW: "62ch"); }
+        }
+      }
+    }
+  }
+}

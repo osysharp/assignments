@@ -55,7 +55,7 @@ AgentCast TheWorkshopsAgents(Repair r) {
   var second = r.Round > 1;
   var plan = second
     ? AgentScript.Of(
-        Says.Tool(Actions.Of(ListItems), JobArg(r)),
+        Says.Tool(Actions.Of(AgentFindings.ListItems), JobArg(r)),
         Says.Tool("The manager found the sensor's cable chafing on the guard. A cable cures that; the valve is new.", Actions.Of(OrderPart), PartArgs(r.Machine, "sensor cable")),
         Says.HandBack(new RepairPlan { Part = "sensor cable", Hours = 2, Cost = 230 }))
     : AgentScript.Of(
@@ -68,7 +68,7 @@ AgentCast TheWorkshopsAgents(Repair r) {
         Says.HandTo<Diagnoser>(new ReadTheLog(), machine),
         Says.HandTo<HistoryReader>(new ReadTheHistory(), machine),
         Says.HandTo<ManualReader>(new ReadTheManual(), machine)),
-      Says.Tool(Actions.Of(RecordFinding), FindingArgs(r, "E41 points at the pilot circuit",
+      Says.Tool(Actions.Of(AgentFindings.RecordFinding), FindingArgs(r, "E41 points at the pilot circuit",
         "E41, pilot pressure low, 14 times since March, clears on restart. Nothing in the service history touches the pilot circuit. The manual was not read: its reader ran out of its allowance.",
         "The fault log and the service history")),
       Says.HandBack(new FaultFinding { Cause = "Pilot pressure drops: most likely the pilot valve.", Part = "pilot valve", NeedsReadings = true })))
@@ -472,7 +472,7 @@ void the_run_of_a_repair_tells_each_state_it_was_in_and_what_happened_there() {
     // What it cost: every model call of every piece of the agents' work in the run — hers to read.
     Assert.True(view.Cost.Known);
     Assert.True(view.Cost.Spent > 0);
-    var work = AgentWorkInRun(view.Card.Id);
+    var work = AgentStepsOfRun.Read(view.Card.Id);
     Assert.Equal(["Service coordinator", "Service coordinator", "Service coordinator", "Service coordinator", "Service coordinator"], work.Steps.Select(s => s.Name).ToList());
     Assert.Equal(3, work.Steps[0].HandedOn);
   }

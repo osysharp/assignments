@@ -1,0 +1,98 @@
+# restructure.plan — Osysharp.Assignments.WorkQueues
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 19 declarations: 15 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 4 stay.
+# names: 4 renamed, 1 need a name, 10 keep theirs.
+
+## dependents — 2 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../assignments-allocations/tests   app
+../human-requests-processes/tests  app
+
+## docs — 2 pages read, 4 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/assignment-requests.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-requests.md:38
+# left untouched, does not parse as Osy#: README.md:10
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/assignment-requests.md:13: AssignmentRequestIds
+# ../../Docs/reference/agent/assignment-requests.md:13: AssignmentTagOf
+
+## homes — name, kind, home, as; why; how many references name it
+AMissedDateIsOnTheTrail  function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestOverdue
+ANewDateMovesWithIt      function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestRetimed
+AgentWorkWaits           const     -> AssignmentRequests  const               # pinned · 1 reference in 1 file
+AssignmentRequestIds     function  -> AssignmentRequests  static              # pinned · 2 references in 2 files
+AssignmentTagOf          function  -> AssignmentTag       static              # pinned · 5 references in 3 files
+AssignmentWaits          const     -> AssignmentRequests  const               # its users · 1 reference in 1 file
+AttachRequest            function  -> AssignmentRequests  static              # its users · 2 references in 1 file
+AttachWhatAnAgentAsks    function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestPut
+ClosedWhenAnswered       function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestAnswered
+ClosedWhenCalledOff      function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestCancelled
+ClosedWhenItRanOut       function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestExpired
+OpenRequestIds           function  -> AssignmentRequests  static              # its users · 2 references in 2 files
+OpenWorkOf               function  -> AssignmentRequests  static              # pinned · 6 references in 1 file
+RemindersAreOnTheTrail   function  -> AssignmentRequests  static              # pinned · used by [On] HumanRequestReminded
+RequestWork              const     -> AssignmentRequests  const               # pinned · 6 references in 2 files
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+AssignmentRequests       class     -> model/AssignmentRequests.osy # from model/Bridge.osy
+RequestsOnTheAssignment  component -> model/RequestsOnTheAssignment.osy # from model/Panels.osy
+AssignmentTag            class     -> model/AssignmentTag.osy # from model/Panels.osy
+AssignmentOnARequest     component -> model/AssignmentOnARequest.osy # from model/Panels.osy
+
+## stays
+AssignmentOnARequest     component # a type of its own
+AssignmentRequests       class     # a class with behaviour stays its own type
+AssignmentTag            class     # a class the plan gives members stays its own type
+RequestsOnTheAssignment  component # a type of its own
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+AgentWorkWaits
+AssignmentWaits
+AttachRequest
+OpenRequestIds
+OpenWorkOf
+
+## pins
+pin AMissedDateIsOnTheTrail -> AssignmentRequests
+pin ANewDateMovesWithIt -> AssignmentRequests
+pin AgentWorkWaits -> AssignmentRequests
+pin AssignmentRequestIds -> AssignmentRequests
+pin AssignmentTagOf -> AssignmentTag
+pin AttachWhatAnAgentAsks -> AssignmentRequests
+pin ClosedWhenAnswered -> AssignmentRequests
+pin ClosedWhenCalledOff -> AssignmentRequests
+pin ClosedWhenItRanOut -> AssignmentRequests
+pin OpenWorkOf -> AssignmentRequests
+pin RemindersAreOnTheTrail -> AssignmentRequests
+pin RequestWork -> AssignmentRequests
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AMissedDateIsOnTheTrail  AssignmentRequests.AMissedDateIsOnTheTrail  AssignmentRequests.AMissedDateIsOnTheTrail
+ANewDateMovesWithIt      AssignmentRequests.ANewDateMovesWithIt      AssignmentRequests.ANewDateMovesWithIt
+AgentWorkWaits           AssignmentRequests.AgentWorkWaits           AssignmentRequests.AgentWorkWaits
+AssignmentRequestIds     AssignmentRequests.RequestIds               AssignmentRequests.Waiting                  # yours
+AssignmentTagOf          AssignmentTag.AssignmentTagOf               AssignmentTag.OfRequest                     # needs a name: a lone preposition (`Of`); yours
+AssignmentWaits          AssignmentRequests.AssignmentWaits          AssignmentRequests.AssignmentWaits          # needs a name: one word (candidate `Waits`)
+AttachRequest            AssignmentRequests.AttachRequest            AssignmentRequests.Attach                   # yours
+AttachWhatAnAgentAsks    AssignmentRequests.AttachWhatAnAgentAsks    AssignmentRequests.AttachWhatAnAgentAsks
+ClosedWhenAnswered       AssignmentRequests.ClosedWhenAnswered       AssignmentRequests.ClosedWhenAnswered
+ClosedWhenCalledOff      AssignmentRequests.ClosedWhenCalledOff      AssignmentRequests.ClosedWhenCalledOff
+ClosedWhenItRanOut       AssignmentRequests.ClosedWhenItRanOut       AssignmentRequests.ClosedWhenItRanOut
+OpenRequestIds           AssignmentRequests.OpenRequestIds           AssignmentRequests.OpenIds                  # yours
+OpenWorkOf               AssignmentRequests.OpenWorkOf               AssignmentRequests.OpenWorkOf
+RemindersAreOnTheTrail   AssignmentRequests.RemindersAreOnTheTrail   AssignmentRequests.RemindersAreOnTheTrail
+RequestWork              AssignmentRequests.RequestWork              AssignmentRequests.RequestWork
