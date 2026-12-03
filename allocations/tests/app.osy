@@ -8,7 +8,7 @@ app Pumpworks {
   model "model/**/*.osy";
   tests "**/*.test.osy";
   use Osysharp.Assignments@2;
-  use Osysharp.Assignments.Allocations@1;
+  use Osysharp.Assignments.Allocations@2;
   use Osysharp.Assignments.Agents@2;
   use Osysharp.Assignments.WorkQueues@2;
   use Osysharp.HumanRequests@1;

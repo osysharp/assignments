@@ -1,0 +1,4 @@
+namespace Osysharp.Assignments.Allocations;
+
+/// Who may see the pools and claim from them, for an assignment they act on. Nobody, until the app says.
+virtual policy ClaimsFromSharedPools => false;

@@ -1,0 +1,11 @@
+namespace Osysharp.Assignments.Allocations;
+
+/// An assignment holds less than it did, by the keeper's decision. An app hears this to plan again.
+[Event("Allocation cut")]
+public sealed class AllocationCut {
+  public Allocation Allocation;
+  public decimal From;
+  public decimal To;
+  public string Why = "";
+  public override string Sentence() { return $"“{Allocation.Assignment.Title}” holds {Allocation.Pool.InUnits(To)} of {Allocation.Pool.Title}, down from {Allocation.Pool.InUnits(From)}: {Why}"; }
+}

@@ -184,7 +184,7 @@ void TheResponseFromTheShortfall(Guid disruption) {
   // Tue 13 May: the director decides who gives way, and says so. The Nordics plan again.
   TestClock.Advance(TimeSpan.FromDays(1));
   runas (Astrid) {
-    CutAllocation(ClaimOf(Region("Nordics").Job!.Id), 50, "Nordic orders 14 to 19 can ship in June.");
+    ClaimOf(Region("Nordics").Job!.Id).Cut(50, "Nordic orders 14 to 19 can ship in June.");
     AnswerRequest(Mine("Housings in the Malmö warehouse: more is held"), RequestAnswer.Say("The Nordics give way by 30."));
   }
   LetItGoOn(disruption);
@@ -276,7 +276,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   runas (Astrid) {
     Assert.Equal(ResponseStage.Deciding, StageOf(disruption));
     Assert.Equal(120, Stock().Held);
-    var view = PoolOf(Stock().Id);
+    var view = SharedPool.Overview(Stock().Id);
     Assert.Equal(["Nordics: keep this month's promises", "DACH: keep this month's promises"], view.Holding.Select(l => l.AssignmentTitle).ToList());
     Assert.Equal(["80 housings", "40 housings"], view.Holding.Select(l => l.Amount).ToList());
     Assert.Equal(["30 housings"], view.Waiting.Select(l => l.Amount).ToList());
@@ -320,7 +320,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     var uk = Region("UK").Job!;
     Assert.Equal(AssignmentState.Cancelled, uk.State);
     Assert.Equal(AllocationState.Withdrawn, ClaimOf(uk.Id).State);
-    Assert.Equal(WorkState.Cancelled, WorkOf(uk, WaitingWorkKey(ClaimOf(uk.Id)))!.State);
+    Assert.Equal(WorkState.Cancelled, WorkOf(uk, ClaimOf(uk.Id).WaitingWorkKey())!.State);
     // The response is not done by that: what it promised for the UK is neither fulfilled nor accepted as resolved.
     Assert.Equal(ResponseStage.Executing, StageOf(disruption));
     Assert.Throws<CriteriaUnmet>(() => CompleteAssignment(TheDisruption(disruption).Job, "Done."));
@@ -333,7 +333,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   LetItGoOn(disruption);
   runas (Astrid) {
     Assert.Equal(ResponseStage.Replanning, StageOf(disruption));
-    var view = PoolOf(Stock().Id);
+    var view = SharedPool.Overview(Stock().Id);
     Assert.Equal("30 housings", view.OverdrawnBy);
     Assert.True(view.Holding.All(l => l.InQuestion));
     var ask = Mine("Housings in the Malmö warehouse: more is held");
@@ -349,7 +349,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   // ── Tue 13 May. The director decides who gives way. That region's plan is back in question, and is made again. ──
   TestClock.Advance(TimeSpan.FromDays(1));
   runas (Astrid) {
-    CutAllocation(ClaimOf(Region("Nordics").Job!.Id), 50, "Nordic orders 14 to 19 can ship in June.");
+    ClaimOf(Region("Nordics").Job!.Id).Cut(50, "Nordic orders 14 to 19 can ship in June.");
     AnswerRequest(Mine("Housings in the Malmö warehouse: more is held"), RequestAnswer.Say("The Nordics give way by 30."));
   }
   LetItGoOn(disruption);
@@ -371,7 +371,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     Assert.Equal(CriterionState.Met, CriterionOf(Region("Nordics").Job!, "plan").State);
     // DACH's plan was never in question: it was not asked to plan again.
     Assert.Equal(0, AgentTask.Count(t => t.RunState == "Replanning" && t.About == "Revised plan: DACH"));
-    Assert.False(PoolOf(Stock().Id).Overdrawn);
+    Assert.False(SharedPool.Overview(Stock().Id).Overdrawn);
   }
 
   // ── Fri 16 May. Both regions ship. Every commitment is fulfilled or resolved, and the response says which. ──
@@ -448,7 +448,7 @@ void each_reader_of_a_response_sees_what_is_theirs() {
     stock = Stock().Id;
     Assert.Equal(4, Assignment.Count());
     Assert.True(ProcessRunOf(run)!.Cost.Known);
-    Assert.Equal(["Nordics: keep this month's promises", "DACH: keep this month's promises"], PoolOf(stock).Holding.Select(l => l.AssignmentTitle).ToList());
+    Assert.Equal(["Nordics: keep this month's promises", "DACH: keep this month's promises"], SharedPool.Overview(stock).Holding.Select(l => l.AssignmentTitle).ToList());
   }
   // A region's lead: her own region's job — not the response above it, and not another region's job. She sees the
   // stock, and what each share of it is for, in its claimant's words; follows the response; is not shown the cost.
@@ -459,17 +459,17 @@ void each_reader_of_a_response_sees_what_is_theirs() {
     var sheet = SheetOf(dach)!;
     Assert.Equal("DACH: keep this month's promises", sheet.Title);
     Assert.Contains("Opened under an assignment you are not on", sheet.Links.Select(l => l.How + " " + l.Title).ToList());
-    var pool = PoolOf(stock);
+    var pool = SharedPool.Overview(stock);
     Assert.True(pool.Overdrawn);
     Assert.Equal(["Nordics orders due this month", "DACH orders due this month"], pool.Holding.Select(l => l.Why).ToList());
     Assert.Equal(["", "DACH: keep this month's promises"], pool.Holding.Select(l => l.AssignmentTitle).ToList());
-    Assert.Equal(["Housings in the Malmö warehouse"], AllocationsOf(dach).Select(l => l.PoolTitle).ToList());
-    Assert.True(AllocationsOf(dach).Single().InQuestion);
+    Assert.Equal(["Housings in the Malmö warehouse"], Allocation.OpenFor(dach).Select(l => l.PoolTitle).ToList());
+    Assert.True(Allocation.OpenFor(dach).Single().InQuestion);
     // What the other region holds she reads as the pool tells it — an amount and what it is for, and no job.
-    Assert.Equal([""], AllocationsOf(nordics).Select(l => l.AssignmentTitle).ToList());
+    Assert.Equal([""], Allocation.OpenFor(nordics).Select(l => l.AssignmentTitle).ToList());
     Assert.False(ProcessRunOf(run)!.Cost.Known);
     // She does not decide who gives way.
-    Assert.Throws<NotAuthorized>(() => CutAllocation(Allocation.Single(c => c.Assignment.Id == dach), 10, "Mine."));
+    Assert.Throws<NotAuthorized>(() => Allocation.Single(c => c.Assignment.Id == dach).Cut(10, "Mine."));
   }
   // Procurement: none of it.
   runas (Ebba) {

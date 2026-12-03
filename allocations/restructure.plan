@@ -1,0 +1,166 @@
+# restructure.plan — Osysharp.Assignments.Allocations
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 45 declarations: 31 given a home (18 as instance members, 0 beside their type), 0 tied, 0 with no home, 14 stay.
+# names: 15 renamed, 0 need a name, 16 keep theirs.
+
+## docs — 2 pages read, 5 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/assignment-allocations.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:48
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:51
+# left untouched, does not parse as Osy#: README.md:6
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/assignment-allocations.md:13: AskFor
+# ../../Docs/reference/agent/assignment-allocations.md:13: Claim
+# ../../Docs/reference/agent/assignment-allocations.md:13: CorrectPool
+# ../../Docs/reference/agent/assignment-allocations.md:13: CutAllocation
+# ../../Docs/reference/agent/assignment-allocations.md:13: NotEnoughLeft
+# ../../Docs/reference/agent/assignment-allocations.md:13: ReleaseAllocation
+# ../../Docs/reference/agent/assignment-allocations.md:13: UseAllocation
+# model/Pools.osy:223: Claim
+# package.osy:10: Claim
+# package.osy:11: AskFor
+# package.osy:8: NewPool
+# package.osy:8: OpenPool
+# package.osy:9: Claim
+
+## homes — name, kind, home, as; why; how many references name it
+AllocationLine              class     -> Allocation          nested class        # pinned · 8 references in 2 files
+AllocationsOf               function  -> Allocation          static              # returns its type · 4 references in 2 files
+Amount                      function  -> SharedPool          instance (pool)     # first parameter · 37 references in 2 files
+AskFor                      function  -> SharedPool          instance (pool)     # pinned · 7 references in 3 files
+Claim                       function  -> SharedPool          instance (pool)     # first parameter · 17 references in 3 files
+ClaimUnder                  function  -> SharedPool          instance (pool)     # first parameter · 2 references in 1 file
+CorrectPool                 function  -> SharedPool          instance (pool)     # first parameter · 7 references in 3 files
+CutAllocation               function  -> Allocation          instance (claim)    # first parameter · 12 references in 4 files
+EndWaitingWork              function  -> Allocation          instance (claim)    # first parameter · 1 reference in 1 file
+GiveBackWhenCalledOff       function  -> Allocation          static              # pinned · used by [On] AssignmentCancelled
+GiveBackWhenDone            function  -> Allocation          static              # pinned · used by [On] AssignmentCompleted
+GiveBackWhenFailed          function  -> Allocation          static              # pinned · used by [On] AssignmentFailed
+GrantWaiting                function  -> SharedPool          instance (pool)     # first parameter · 5 references in 1 file
+HoldersOf                   function  -> SharedPool          instance (pool)     # first parameter · 2 references in 1 file
+LeftIn                      function  -> SharedPool          instance (pool)     # first parameter · 8 references in 2 files
+LetGo                       function  -> Allocation          instance (claim)    # first parameter · 7 references in 1 file
+LetGoOfEverything           function  -> Allocation          static              # pinned · 3 references in 1 file
+LineOf                      function  -> Allocation          instance (c)        # first parameter · 4 references in 1 file
+NewPool                     class     -> SharedPool          nested class        # its users · 4 references in 4 files
+NotEnoughLeft               class     -> SharedPool          nested class        # its users · 2 references in 2 files
+OpenPool                    function  -> SharedPool          static              # named in SharedPool's security · 4 references in 4 files
+PoolBy                      function  -> SharedPool          static              # returns its type · 2 references in 2 files
+PoolOf                      function  -> SharedPool          static              # pinned · 9 references in 3 files
+PoolView                    class     -> SharedPool          nested class        # pinned · 3 references in 2 files
+ReleaseAllocation           function  -> Allocation          instance (claim)    # first parameter · 1 reference in 1 file
+RenamePool                  function  -> SharedPool          instance (pool)     # named in SharedPool's security · 1 reference in 1 file
+RequireClaimable            function  -> SharedPool          instance (pool)     # first parameter · 2 references in 1 file
+ServeWhoWaits               function  -> SharedPool          static              # pinned · used by [On] PoolChanged
+SettleOverdraft             function  -> SharedPool          instance (pool)     # first parameter · 5 references in 1 file
+UseAllocation               function  -> Allocation          instance (claim)    # first parameter · 8 references in 3 files
+WaitingWorkKey              function  -> Allocation          instance (claim)    # first parameter · 6 references in 3 files
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+KeepsSharedPools            policy    -> model/KeepsSharedPools.osy # from model/Pools.osy
+ClaimsFromSharedPools       policy    -> model/ClaimsFromSharedPools.osy # from model/Pools.osy
+SharedPool                  entity    -> model/SharedPool.osy    # from model/Pools.osy
+AllocationState             enum      -> model/AllocationState.osy # from model/Pools.osy
+Allocation                  entity    -> model/Allocation.osy    # from model/Pools.osy
+AllocationHeld              class     -> model/AllocationHeld.osy # from model/Pools.osy
+AllocationWaiting           class     -> model/AllocationWaiting.osy # from model/Pools.osy
+AllocationReleased          class     -> model/AllocationReleased.osy # from model/Pools.osy
+PoolOverdrawn               class     -> model/PoolOverdrawn.osy # from model/Pools.osy
+AllocationCut               class     -> model/AllocationCut.osy # from model/Pools.osy
+PoolChanged                 class     -> model/PoolChanged.osy   # from model/Pools.osy
+AllocationRow               component -> model/AllocationRow.osy # from model/PoolsOnPages.osy
+PoolCard                    component -> model/PoolCard.osy      # from model/PoolsOnPages.osy
+AllocationsOnTheAssignment  component -> model/AllocationsOnTheAssignment.osy # from model/PoolsOnPages.osy
+
+## stays
+Allocation                  entity    # a type of its own
+AllocationCut               class     # a class with behaviour stays its own type
+AllocationHeld              class     # a class with behaviour stays its own type
+AllocationReleased          class     # a class with behaviour stays its own type
+AllocationRow               component # a type of its own
+AllocationState             enum      # an enum keeps its name and place (it may type a stored field)
+AllocationWaiting           class     # a class with behaviour stays its own type
+AllocationsOnTheAssignment  component # a type of its own
+ClaimsFromSharedPools       policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+KeepsSharedPools            policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+PoolCard                    component # a type of its own
+PoolChanged                 class     # a class with behaviour stays its own type
+PoolOverdrawn               class     # a class with behaviour stays its own type
+SharedPool                  entity    # a type of its own
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+ClaimUnder
+EndWaitingWork
+HoldersOf
+RequireClaimable
+
+## pins
+pin AllocationLine -> Allocation
+pin AskFor -> SharedPool
+pin GiveBackWhenCalledOff -> Allocation
+pin GiveBackWhenDone -> Allocation
+pin GiveBackWhenFailed -> Allocation
+pin LetGoOfEverything -> Allocation
+pin PoolOf -> SharedPool
+pin PoolView -> SharedPool
+pin ServeWhoWaits -> SharedPool
+private ClaimUnder
+private EndWaitingWork
+internal GiveBackWhenCalledOff
+internal GiveBackWhenDone
+internal GiveBackWhenFailed
+private HoldersOf
+internal LineOf
+private RequireClaimable
+internal ServeWhoWaits
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AllocationLine              Allocation.AllocationLine         Allocation.Line                   # needs a name: one word (candidate `Line`); yours
+AllocationsOf               Allocation.AllocationsOf          Allocation.OpenFor                # needs a name: a lone preposition (`Of`); yours
+Amount                      pool.Amount                       pool.InUnits                      # yours
+AskFor                      pool.AskFor                       pool.AskFor
+Claim                       pool.Claim                        pool.Claim
+ClaimUnder                  pool.ClaimUnder                   pool.ClaimUnder
+CorrectPool                 pool.CorrectPool                  pool.Correct                      # yours
+CutAllocation               claim.CutAllocation               claim.Cut                         # needs a name: one word (candidate `Cut`); yours
+EndWaitingWork              claim.EndWaitingWork              claim.EndWaitingWork
+GiveBackWhenCalledOff       Allocation.GiveBackWhenCalledOff  Allocation.GiveBackWhenCalledOff
+GiveBackWhenDone            Allocation.GiveBackWhenDone       Allocation.GiveBackWhenDone
+GiveBackWhenFailed          Allocation.GiveBackWhenFailed     Allocation.GiveBackWhenFailed
+GrantWaiting                pool.GrantWaiting                 pool.GrantWaiting
+HoldersOf                   pool.HoldersOf                    pool.Holders                      # yours
+LeftIn                      pool.LeftIn                       pool.Left                         # yours
+LetGo                       claim.LetGo                       claim.LetGo
+LetGoOfEverything           Allocation.LetGoOfEverything      Allocation.LetGoOfEverything
+LineOf                      c.LineOf                          c.AsLine                          # yours
+NewPool                     SharedPool.NewPool                SharedPool.NewPool
+NotEnoughLeft               SharedPool.NotEnoughLeft          SharedPool.NotEnoughLeft
+OpenPool                    SharedPool.OpenPool               SharedPool.Open                   # yours
+PoolBy                      SharedPool.PoolBy                 SharedPool.WithKey                # needs a name: a lone preposition (`By`); yours
+PoolOf                      SharedPool.PoolOf                 SharedPool.Overview               # needs a name: a lone preposition (`Of`); yours
+PoolView                    SharedPool.PoolView               SharedPool.View                   # needs a name: one word (candidate `View`); yours
+ReleaseAllocation           claim.ReleaseAllocation           claim.Release                     # needs a name: one word (candidate `Release`); yours
+RenamePool                  pool.RenamePool                   pool.Rename                       # yours
+RequireClaimable            pool.RequireClaimable             pool.RequireClaimable
+ServeWhoWaits               SharedPool.ServeWhoWaits          SharedPool.ServeWhoWaits
+SettleOverdraft             pool.SettleOverdraft              pool.SettleOverdraft
+UseAllocation               claim.UseAllocation               claim.Use                         # needs a name: one word (candidate `Use`); yours
+WaitingWorkKey              claim.WaitingWorkKey              claim.WaitingWorkKey

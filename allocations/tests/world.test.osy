@@ -38,7 +38,7 @@ principal Deniz  => Person.Single(p => p.Email == "deniz@halden.example");
 principal Ebba   => Person.Single(p => p.Email == "ebba@halden.example");
 
 Assignment JobBy(Guid id) { return Assignment.Single(a => a.Id == id); }
-SharedPool Stock() { return PoolBy("malmo-housings"); }
+SharedPool Stock() { return SharedPool.WithKey("malmo-housings"); }
 Allocation ClaimOf(Guid job) { return Allocation.Single(c => c.Assignment.Id == job && c.Key == "stock"); }
 
 /// A pool of 120 housings and a job for each of three regions, each owned by its lead. Answers the jobs' ids, in the
@@ -46,7 +46,7 @@ Allocation ClaimOf(Guid job) { return Allocation.Single(c => c.Assignment.Id == 
 List<Guid> ThreeJobsAndAPool() {
   List<Guid> jobs = [];
   runas (Astrid) {
-    OpenPool(new NewPool { Key = "malmo-housings", Title = "Housings in the Malmö warehouse", Unit = "housings", Available = 120 });
+    SharedPool.Open(new SharedPool.NewPool { Key = "malmo-housings", Title = "Housings in the Malmö warehouse", Unit = "housings", Available = 120 });
     jobs.Add(OpenAssignment(new NewAssignment { Title = "Nordics", Goal = "Nordic orders ship.", Criteria = ["Shipped"], Owner = Bram }).Id);
     jobs.Add(OpenAssignment(new NewAssignment { Title = "DACH", Goal = "DACH orders ship.", Criteria = ["Shipped"], Owner = Clara }).Id);
     jobs.Add(OpenAssignment(new NewAssignment { Title = "UK", Goal = "UK orders ship.", Criteria = ["Shipped"], Owner = Deniz }).Id);

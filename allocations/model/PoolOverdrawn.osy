@@ -1,0 +1,11 @@
+namespace Osysharp.Assignments.Allocations;
+
+/// More is held than there is. Whoever keeps the pool decides who gives way; an app hears this to tell them.
+[Event("Pool overdrawn")]
+public sealed class PoolOverdrawn {
+  public SharedPool Pool;
+  /// How much more is held than there is.
+  public decimal By;
+  public string Why = "";
+  public override string Sentence() { return $"{Pool.Title} is overdrawn by {Pool.InUnits(By)}: {Why}"; }
+}

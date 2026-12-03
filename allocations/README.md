@@ -4,19 +4,19 @@ What several assignments compete for — and who holds how much of it.
 
 ```osy
 use Osysharp.Assignments@2;
-use Osysharp.Assignments.Allocations@1;
+use Osysharp.Assignments.Allocations@2;
 
 policy KeepsSharedPools      => IsOperations;                  // says what there is; decides who gives way
 policy ClaimsFromSharedPools => IsOperations || IsRegionLead;  // sees the pools; claims for a job they act on
 
-var stock = OpenPool(new NewPool { Key = "malmo-housings", Title = "Housings in the Malmö warehouse", Unit = "housings", Available = 120 });
+var stock = SharedPool.Open(new SharedPool.NewPool { Key = "malmo-housings", Title = "Housings in the Malmö warehouse", Unit = "housings", Available = 120 });
 
-Claim(stock, nordics, 80, "Nordic orders due this month");     // held: nobody else can take these 80
-Claim(stock, dach, 60, "DACH orders due this month");          // refused — 40 are left, and it says what the rest is held for
-AskFor(stock, uk, 30, "UK orders due this month");             // nothing is left: it waits its turn, and its job says so
+stock.Claim(nordics, 80, "Nordic orders due this month");     // held: nobody else can take these 80
+stock.Claim(dach, 60, "DACH orders due this month");          // refused — 40 are left, and it says what the rest is held for
+stock.AskFor(uk, 30, "UK orders due this month");             // nothing is left: it waits its turn, and its job says so
 
-CorrectPool(stock, 90, "The count found 30 housings damaged by damp.");   // 120 are held: the pool is overdrawn
-CutAllocation(nordicsClaim, 50, "Nordic orders 14 to 19 can ship in June.");   // the keeper decides who gives way
+stock.Correct(90, "The count found 30 housings damaged by damp.");   // 120 are held: the pool is overdrawn
+nordicsClaim.Cut(50, "Nordic orders 14 to 19 can ship in June.");   // the keeper decides who gives way
 ```
 
 ![A shared stock, overdrawn: 90 housings, 120 held, both holders' shares in question, and a claim that was withdrawn with why](docs/stock-overdrawn-wide-light.png)
@@ -36,7 +36,7 @@ housings, and nobody finds out until a lorry is loaded.
 - **Less than was thought is somebody's decision.** A count that finds less than is held overdraws the pool. Nothing
   is taken from anybody: every holder is told its share is in question, nothing of it can be used, and whoever keeps
   the pool decides who gives way. `PoolOverdrawn` and `AllocationCut` are events an app hears to plan again.
-- **What is used is gone.** `UseAllocation` takes it out of the pool for good.
+- **What is used is gone.** `Allocation.Use` takes it out of the pool for good.
 - **An assignment that closes holds nothing.** Completed, called off or failed, what it held goes back and whoever
   waited is served.
 - **Whoever sees a pool need not be on the assignments that draw on it.** A claim says what it is for in its
@@ -49,11 +49,11 @@ housings, and nobody finds out until a lorry is loaded.
 | | |
 |---|---|
 | `SharedPool`, `Allocation` | the pool and one assignment's claim on it |
-| `OpenPool` · `PoolBy` · `LeftIn` | open a pool (or find the one open under the key); how much nobody holds |
-| `Claim` · `AskFor` | hold now or be refused (`NotEnoughLeft`) · hold now or wait in turn |
-| `ReleaseAllocation` · `UseAllocation` | give back · used up |
-| `CorrectPool` · `CutAllocation` | what there is now · who gives way — for whoever keeps the pool |
-| `PoolOf` · `AllocationsOf` | a pool, and an assignment's claims, as whoever is looking may read them |
+| `SharedPool.Open` · `SharedPool.WithKey` · `SharedPool.Left` | open a pool (or find the one open under the key); how much nobody holds |
+| `SharedPool.Claim` · `SharedPool.AskFor` | hold now or be refused (`SharedPool.NotEnoughLeft`) · hold now or wait in turn |
+| `Allocation.Release` · `Allocation.Use` | give back · used up |
+| `SharedPool.Correct` · `Allocation.Cut` | what there is now · who gives way — for whoever keeps the pool |
+| `SharedPool.Overview` · `Allocation.OpenFor` | a pool, and an assignment's claims, as whoever is looking may read them |
 | `PoolCard(pool)` | the pool on a page |
 | "Shared resources" on every assignment's page | a contribution to `AssignmentPanel` |
 | `AllocationHeld` · `AllocationWaiting` · `AllocationReleased` · `PoolOverdrawn` · `AllocationCut` · `PoolChanged` | events |
@@ -91,8 +91,8 @@ Two claims made at the same moment cannot both pass because the pool's held amou
 
 ## Source and package
 
-- Package: `Osysharp.Assignments.Allocations` — add `use Osysharp.Assignments.Allocations@1;`
-- Source: [`kits/assignments-allocations`](.) — `model/Pools.osy`, `model/ui/Pools.osy`
+- Package: `Osysharp.Assignments.Allocations` — add `use Osysharp.Assignments.Allocations@2;`
+- Source: [`kits/assignments-allocations`](.) — `model/KeepsSharedPools.osy`, `model/ClaimsFromSharedPools.osy`, `model/SharedPool.osy`, `model/AllocationState.osy`, `model/Allocation.osy`, `model/AllocationHeld.osy`, `model/AllocationWaiting.osy`, `model/AllocationReleased.osy`, `model/PoolOverdrawn.osy`, `model/AllocationCut.osy`, `model/PoolChanged.osy`, `model/PoolCard.osy`, `model/AllocationRow.osy`, `model/AllocationsOnTheAssignment.osy`
 - Uses [`Osysharp.Assignments`](../assignments) and `Osysharp.Ui`.
 
 ## Examples
@@ -109,28 +109,28 @@ using Pumpworks;
 void a_claim_is_held_and_one_that_does_not_fit_is_refused_saying_who_holds_the_rest() {
   var jobs = ThreeJobsAndAPool();
   runas (Bram) {
-    var held = Claim(Stock(), JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
+    var held = Stock().Claim(JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
     Assert.Equal(AllocationState.Held, held.State);
     Assert.Equal(80, Stock().Held);
-    Assert.Equal(40, LeftIn(Stock()));
+    Assert.Equal(40, Stock().Left());
     // It is said on the job, where whoever follows the job reads it.
     Assert.True(ActivityOf(JobBy(jobs[0]), 20).Any(l => l.Said == "Holds 80 housings of Housings in the Malmö warehouse: Nordic orders due this month"));
   }
   runas (Clara) {
-    var refused = Assert.Throws<NotEnoughLeft>(() => Claim(Stock(), JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"));
+    var refused = Assert.Throws<SharedPool.NotEnoughLeft>(() => Stock().Claim(JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"));
     Assert.Equal("40 housings of Housings in the Malmö warehouse are left, and “DACH” asked for 60 housings. Held: 80 housings for Nordic orders due this month.", refused.Message);
     Assert.Equal(40, refused.Left);
     // Nothing was taken by the claim that was refused.
     Assert.Equal(80, Stock().Held);
     Assert.Equal(0, Allocation.Count(c => c.Assignment.Id == jobs[1]));
     // She sees the pool, and what each share of it is for — not the other job, which is not hers to read.
-    var view = PoolOf(Stock().Id);
+    var view = SharedPool.Overview(Stock().Id);
     Assert.Equal(["Nordic orders due this month"], view.Holding.Select(l => l.Why).ToList());
     Assert.Equal([""], view.Holding.Select(l => l.AssignmentTitle).ToList());
     Assert.Equal(0, Assignment.Count(a => a.Id == jobs[0]));
     // What is left can be had.
-    Claim(Stock(), JobBy(jobs[1]), 40, "DACH orders due this month", key: "stock");
-    Assert.Equal(0, LeftIn(Stock()));
+    Stock().Claim(JobBy(jobs[1]), 40, "DACH orders due this month", key: "stock");
+    Assert.Equal(0, Stock().Left());
   }
 }
 ```
@@ -147,8 +147,8 @@ using Pumpworks;
 void a_claim_made_again_under_the_same_key_is_the_claim_already_made() {
   var jobs = ThreeJobsAndAPool();
   runas (Bram) {
-    var first = Claim(Stock(), JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
-    var again = Claim(Stock(), JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
+    var first = Stock().Claim(JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
+    var again = Stock().Claim(JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock");
     Assert.Equal(first.Id, again.Id);
     Assert.Equal(80, Stock().Held);
     Assert.Equal(1, Allocation.Count());
@@ -167,9 +167,9 @@ using Pumpworks;
 [Test(Plant)]
 void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   var jobs = ThreeJobsAndAPool();
-  runas (Bram) { Claim(Stock(), JobBy(jobs[0]), 100, "Nordic orders due this month", key: "stock"); }
-  runas (Clara) { AskFor(Stock(), JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"); }
-  runas (Deniz) { AskFor(Stock(), JobBy(jobs[2]), 30, "UK orders due this month", key: "stock"); }
+  runas (Bram) { Stock().Claim(JobBy(jobs[0]), 100, "Nordic orders due this month", key: "stock"); }
+  runas (Clara) { Stock().AskFor(JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"); }
+  runas (Deniz) { Stock().AskFor(JobBy(jobs[2]), 30, "UK orders due this month", key: "stock"); }
 
   // The Nordic job is called off: what it held goes back, and both who waited are served, in turn.
   runas (Bram) { CancelAssignment(JobBy(jobs[0]), "The Nordic customers took another pump."); }
@@ -184,7 +184,7 @@ void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   // A job that was waiting and is called off waits no more, and a closed job claims nothing.
   runas (Deniz) {
     CancelAssignment(JobBy(jobs[2]), "The UK customers agreed to wait.");
-    Assert.Throws<AssignmentClosed>(() => Claim(Stock(), JobBy(jobs[2]), 5, "More", key: "late"));
+    Assert.Throws<AssignmentClosed>(() => Stock().Claim(JobBy(jobs[2]), 5, "More", key: "late"));
   }
   Background.Settle();
   runas (Astrid) {

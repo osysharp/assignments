@@ -1,0 +1,23 @@
+namespace Osysharp.Assignments.Allocations;
+
+// The pool's own card, and what an assignment holds of shared pools on the assignment's page.
+
+component AllocationRow(Allocation.Line line, bool byAssignment) {
+  render {
+    // On a pool, a claim is named by the assignment it is for — for whoever may read that assignment — and by what
+    // its claimant said it is for, for everybody else.
+    Row(gap: 3, align: Align.Start, py: 2, label: !byAssignment ? line.PoolTitle : line.AssignmentTitle != "" ? line.AssignmentTitle : line.Why) {
+      Stack(gap: 1, grow: 1, minW: "0") {
+        Text(!byAssignment ? line.PoolTitle : line.AssignmentTitle != "" ? line.AssignmentTitle : line.Why, fontWeight: FontWeight.Medium);
+        if (line.Why != "" && (!byAssignment || line.AssignmentTitle != "")) { Text(line.Why, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+        if (line.Note != "") { Text(line.Note, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+      }
+      Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap, justify: Justify.End) {
+        if (line.InQuestion) { Badge("In question", tone: Tone.Warning); }
+        if (line.Waiting) { Badge("Waiting", tone: Tone.Warning); }
+        if (!line.Held && !line.Waiting) { Badge(line.State, tone: Tone.Ghost); }
+        Text(line.Amount, fontWeight: FontWeight.Semibold);
+      }
+    }
+  }
+}

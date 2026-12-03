@@ -1,0 +1,7 @@
+namespace Osysharp.Assignments.Allocations;
+
+[Event("Allocation waiting")]
+public sealed class AllocationWaiting {
+  public Allocation Allocation;
+  public override string Sentence() { return $"“{Allocation.Assignment.Title}” waits for {Allocation.Pool.InUnits(Allocation.Amount)} of {Allocation.Pool.Title}."; }
+}

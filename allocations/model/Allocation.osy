@@ -1,0 +1,179 @@
+namespace Osysharp.Assignments.Allocations;
+
+using Osysharp.Assignments;
+
+/// The number each claim on one pool is given, in the order it was made — the order waiting claims are served in.
+Counter AllocationNumber = new() { Start = 0 };
+
+/// ⭐ ONE ASSIGNMENT'S CLAIM ON A POOL: how much, why, and where it stands.
+[Unique(Pool, Assignment, Key)]
+public entity Allocation {
+  [Required, Immutable, Index] SharedPool Pool;
+  [Required, Immutable, Index] Assignment Assignment;
+  /// What it is found by on its assignment: claim again under the same key and the claim already made is answered.
+  [Required, Immutable, MaxLength(200)] string Key;
+  [Counter(AllocationNumber, scope = Pool)] int Number;
+  decimal Amount;
+  /// What was first asked for — `Amount` is what it is now, after the keeper took some away.
+  [Immutable] decimal Asked;
+  AllocationState State = AllocationState.Held;
+  /// What it is for, in words — what everybody who sees the pool reads it by.
+  [MaxLength(600)] string Why = "";
+  /// The pool is overdrawn and this share of it has not been decided yet.
+  bool InQuestion = false;
+  /// How it last changed, in words — why it gave way, why it was released. Who did it is on the assignment's activity.
+  [MaxLength(600)] string Note = "";
+  [Immutable] DateTime At = DateTime.UtcNow;
+  DateTime? HeldAt;
+  DateTime? EndedAt;
+
+  security {
+    allow read when KeepsSharedPools || ClaimsFromSharedPools || OverseesAssignments;
+    allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user);
+    // A claim is made for an assignment by somebody who acts on it — or by whoever oversees assignments.
+    allow create when ClaimsFromSharedPools where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow create when ClaimsFromSharedPools && OverseesAssignments;
+    allow update when KeepsSharedPools || ClaimsFromSharedPools;
+    deny create except via SharedPool.Claim, SharedPool.AskFor;
+    deny update Amount except via Cut;
+    deny update State except via SharedPool.GrantWaiting, LetGo, Use, Cut;
+    deny update EndedAt except via LetGo, Use, Cut;
+    deny update HeldAt except via SharedPool.GrantWaiting;
+    deny update Note except via LetGo, Use, Cut;
+    deny update InQuestion except via LetGo, SharedPool.Correct, Cut, SharedPool.SettleOverdraft;
+    deny update Why;
+    deny delete;
+  }
+
+  /// What the work an assignment carries while a claim of its waits is found by.
+  public string WaitingWorkKey() { return "allocation-" + this.Id.ToString(); }
+
+  private void EndWaitingWork(string why) {
+    var work = WorkOf(this.Assignment, this.WaitingWorkKey());
+    if (work != null && work!.State == WorkState.Open) { CloseWork(work!, WorkState.Cancelled, why); }
+  }
+
+  /// ⭐ GIVE A CLAIM BACK. What was held is free again, and whoever waits is served. A claim that was still waiting is
+  /// withdrawn.
+  [Server, Authorize(ClaimsFromSharedPools)]
+  public void Release(string why) {
+    if (why.Trim() == "") { throw new ValidationException("Say why it is given back."); }
+    this.LetGo(why.Trim(), true);
+    Raise(new PoolChanged { Pool = this.Pool });
+  }
+
+  [Server, Authorize(IsAuthenticated)]
+  internal void LetGo(string why, bool tell) {
+    if (this.State == AllocationState.Waiting) {
+      this.State = AllocationState.Withdrawn;
+      this.EndedAt = DateTime.UtcNow;
+      this.Note = why;
+      this.EndWaitingWork(why);
+      return;
+    }
+    if (this.State != AllocationState.Held) { return; }
+    var pool = this.Pool;
+    pool.Held = pool.Held - this.Amount;
+    this.State = AllocationState.Released;
+    this.InQuestion = false;
+    this.EndedAt = DateTime.UtcNow;
+    this.Note = why;
+    pool.SettleOverdraft();
+    if (tell && this.Assignment.State == AssignmentState.Open) {
+      NoteActivity(this.Assignment, ActivityKind.Note, $"Gave back {pool.InUnits(this.Amount)} of {pool.Title}: {why}");
+    }
+    Raise(new AllocationReleased { Allocation = this, Why = why });
+  }
+
+  /// ⭐ IT WAS USED: shipped, spent, worked. It is gone from the pool for good, and the assignment no longer holds it.
+  [Server, Authorize(ClaimsFromSharedPools)]
+  public void Use(string what) {
+    if (this.State != AllocationState.Held) { throw new ValidationException($"Only what is held can be used: this claim is {this.State.Label.ToLower()}."); }
+    if (this.InQuestion) { throw new ValidationException($"{this.Pool.Title} is overdrawn, and this share of it has not been decided: it cannot be used yet."); }
+    var pool = this.Pool;
+    pool.Held = pool.Held - this.Amount;
+    pool.Available = pool.Available - this.Amount;
+    pool.LastChange = $"“{this.Assignment.Title}” used {pool.InUnits(this.Amount)}.";
+    pool.LastChangedAt = DateTime.UtcNow;
+    this.State = AllocationState.Used;
+    this.EndedAt = DateTime.UtcNow;
+    this.Note = what.Trim();
+    NoteActivity(this.Assignment, ActivityKind.Note, $"Used {pool.InUnits(this.Amount)} of {pool.Title}" + (this.Note == "" ? "." : ": " + this.Note));
+  }
+
+  /// ⭐ DECIDE WHO GIVES WAY: an assignment's claim is cut to `to` (0 takes all of it away). The assignment is told,
+  /// with the reason, and `AllocationCut` is raised for the app to plan again. When no more is held than there is,
+  /// nobody's share is in question any more.
+  [Server, Authorize(KeepsSharedPools)]
+  public void Cut(decimal to, string why) {
+    if (this.State != AllocationState.Held) { throw new ValidationException($"Only what is held can be cut: this claim is {this.State.Label.ToLower()}."); }
+    if (to < 0 || to >= this.Amount) { throw new ValidationException($"Cut it to less than the {this.Pool.InUnits(this.Amount)} it holds, and not below nothing."); }
+    if (why.Trim() == "") { throw new ValidationException("Say why this assignment gives way."); }
+    var pool = this.Pool;
+    var from = this.Amount;
+    pool.Held = pool.Held - (from - to);
+    this.Amount = to;
+    this.Note = why.Trim();
+    if (to == 0) { this.State = AllocationState.Cut; this.EndedAt = DateTime.UtcNow; this.InQuestion = false; }
+    pool.SettleOverdraft();
+    if (this.Assignment.State == AssignmentState.Open) {
+      NoteActivity(this.Assignment, ActivityKind.Note, $"Holds {pool.InUnits(to)} of {pool.Title}, down from {pool.InUnits(from)}: {why.Trim()}");
+    }
+    Raise(new AllocationCut { Allocation = this, From = from, To = to, Why = why.Trim() });
+    Raise(new PoolChanged { Pool = pool });
+  }
+
+  // ── an assignment that is closed holds nothing ──────────────────────────────────────────────────────────────────────
+
+  [Server, Authorize(IsTheApp)]
+  internal static void LetGoOfEverything(Osysharp.Assignments.Assignment a, string why) {
+    List<SharedPool> pools = [];
+    foreach (var claim in Allocation.Where(c => c.Assignment == a && (c.State == AllocationState.Held || c.State == AllocationState.Waiting)).ToList()) {
+      claim.LetGo(why, false);
+      if (!pools.Any(p => p.Id == claim.Pool.Id)) { pools.Add(claim.Pool); }
+    }
+    foreach (var pool in pools) { pool.GrantWaiting(); }
+  }
+
+  [On] internal static void GiveBackWhenDone(AssignmentCompleted e) { LetGoOfEverything(e.Assignment, "The assignment was completed."); }
+
+  [On] internal static void GiveBackWhenCalledOff(AssignmentCancelled e) { LetGoOfEverything(e.Assignment, "The assignment was called off: " + e.Why); }
+
+  [On] internal static void GiveBackWhenFailed(AssignmentFailed e) { LetGoOfEverything(e.Assignment, "The assignment failed: " + e.Why); }
+
+  // ── read back ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// One claim, as a list shows it.
+  public class Line {
+    public Guid Id;
+    public Guid Assignment;
+    public string AssignmentTitle = "";
+    public Guid Pool;
+    public string PoolTitle = "";
+    public string Amount = "";
+    public string State = "";
+    public bool Held = false;
+    public bool Waiting = false;
+    public bool InQuestion = false;
+    public string Why = "";
+    public string Note = "";
+  }
+
+  internal Line AsLine() {
+    return new Line {
+      // The assignment's title is whoever-is-reading's to read or it is not; a claim they may not name is named by
+      // what it is for.
+      Id = this.Id, Assignment = this.Assignment.Id, AssignmentTitle = this.Assignment.Title ?? "", Pool = this.Pool.Id, PoolTitle = this.Pool.Title,
+      Amount = this.Pool.InUnits(this.State == AllocationState.Held || this.State == AllocationState.Waiting ? this.Amount : this.Asked),
+      State = this.State.Label, Held = this.State == AllocationState.Held, Waiting = this.State == AllocationState.Waiting,
+      InQuestion = this.InQuestion, Why = this.Why, Note = this.Note,
+    };
+  }
+
+  /// What an assignment holds and waits for, of every pool — as whoever is looking may read it.
+  [Server, Authorize(IsAuthenticated)]
+  public static List<Line> OpenFor(Guid assignment) {
+    return Allocation.Where(c => c.Assignment.Id == assignment && (c.State == AllocationState.Held || c.State == AllocationState.Waiting))
+      .OrderBy(c => c.At).ToList().Select(c => c.AsLine()).ToList();
+  }
+}

@@ -1,0 +1,8 @@
+namespace Osysharp.Assignments.Allocations;
+
+/// There may be room in a pool that was not there before: something was given back, cut, or counted.
+[Event("Pool changed")]
+public sealed class PoolChanged {
+  public SharedPool Pool;
+  public override string Sentence() { return $"{Pool.Title} changed: {Pool.InUnits(Pool.Left())} left."; }
+}

@@ -1,0 +1,7 @@
+namespace Osysharp.Assignments.Allocations;
+
+// A shared pool, the claims assignments make on it, and what becomes of them.
+
+/// Who keeps the shared pools: opens one, records what there is of it now, and decides who gives way when more is
+/// held than there is. Nobody, until the app says: `policy KeepsSharedPools => IsOperationsDirector;`.
+virtual policy KeepsSharedPools => false;

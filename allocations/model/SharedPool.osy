@@ -1,0 +1,243 @@
+namespace Osysharp.Assignments.Allocations;
+
+using Osysharp.Assignments;
+
+/// ⭐ SOMETHING THERE IS A COUNTED AMOUNT OF, that several assignments draw on: stock, hours, money.
+public entity SharedPool {
+  /// What it is found by — the app's own name for it.
+  [Required, Unique, Immutable, MaxLength(120)] string Key;
+  [Required, MaxLength(200)] string Title;
+  /// What it is counted in, as a person reads it: "housings", "hours", "EUR". "": a bare number.
+  [MaxLength(40)] string Unit = "";
+  /// How much there is now.
+  decimal Available = 0;
+  /// How much of it assignments hold. Kept by the kit. Checked on every write, so two claims made at the same moment
+  /// cannot both pass.
+  [ConcurrencyCheck] decimal Held = 0;
+  /// Since when more is held than there is. Null: it is not.
+  DateTime? OverdrawnAt;
+  /// Why the amount was last changed, in words.
+  [MaxLength(600)] string LastChange = "";
+  DateTime? LastChangedAt;
+  [Immutable] DateTime OpenedAt = DateTime.UtcNow;
+
+  security {
+    allow read when KeepsSharedPools || ClaimsFromSharedPools || OverseesAssignments;
+    allow create when KeepsSharedPools;
+    allow update when KeepsSharedPools || ClaimsFromSharedPools;
+    deny create except via Open;
+    deny update Title, Unit except via Rename;
+    deny update Available, LastChange, LastChangedAt except via Correct, Allocation.Use;
+    deny update Held except via Claim, GrantWaiting, Allocation.LetGo, Allocation.Use, Allocation.Cut;
+    deny update OverdrawnAt except via Correct, SettleOverdraft;
+    deny delete;
+  }
+
+  /// A claim that does not fit: how much is left, and who holds the rest.
+  public class NotEnoughLeft : ValidationException {
+    public decimal Left;
+  }
+
+  // ── pools ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// What a pool is opened with.
+  public class NewPool {
+    public string Key = "";
+    public string Title = "";
+    public string Unit = "";
+    public decimal Available = 0;
+  }
+
+  /// An amount of a pool, as a person reads it: "80 housings".
+  public string InUnits(decimal amount) {
+    var n = amount == Math.Floor(amount) ? amount.ToString("0") : amount.ToString("0.##");
+    return this.Unit == "" ? n : n + " " + this.Unit;
+  }
+
+  /// ⭐ OPEN A POOL — or answer the one already open under the same key.
+  [Server, Authorize(KeepsSharedPools)]
+  public static SharedPool Open(NewPool what) {
+    if (what.Key.Trim() == "") { throw new ValidationException("Give the pool a key: what the app finds it by."); }
+    if (what.Title.Trim() == "") { throw new ValidationException("Say what the pool is, as a person reads it."); }
+    if (what.Available < 0) { throw new ValidationException("A pool cannot hold less than nothing."); }
+    var there = SharedPool.FirstOrDefault(p => p.Key == what.Key.Trim());
+    if (there != null) { return there!; }
+    return new SharedPool { Key = what.Key.Trim(), Title = what.Title.Trim(), Unit = what.Unit.Trim(), Available = what.Available };
+  }
+
+  /// The pool with this key. Throws when there is none.
+  public static SharedPool WithKey(string key) {
+    var pool = SharedPool.FirstOrDefault(p => p.Key == key);
+    if (pool == null) { throw new ValidationException($"There is no pool called “{key}”."); }
+    return pool!;
+  }
+
+  [Server, Authorize(KeepsSharedPools)]
+  public void Rename(string title, string unit) {
+    if (title.Trim() == "") { throw new ValidationException("Say what the pool is, as a person reads it."); }
+    this.Title = title.Trim();
+    this.Unit = unit.Trim();
+  }
+
+  /// How much of a pool nobody holds. Never less than nothing: an overdrawn pool has none.
+  public decimal Left() { return this.Available > this.Held ? this.Available - this.Held : 0; }
+
+  // ── claims ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  private void RequireClaimable(Assignment a, decimal amount, string what) {
+    if (amount <= 0) { throw new ValidationException("Say how much: more than nothing."); }
+    if (what.Trim() == "") { throw new ValidationException("Say what it is for, as everybody who sees the pool will read it: “Nordic orders due this month”."); }
+    if (a.State != AssignmentState.Open) { throw new AssignmentClosed($"“{a.Title}” is closed: it claims nothing more."); }
+  }
+
+  /// What is held of a pool and what for, in one sentence — what a refusal tells whoever was refused. It names each
+  /// claim by what its claimant said it is for: whoever sees a pool need not be on the assignments that draw on it.
+  private string Holders() {
+    var held = Allocation.Where(c => c.Pool == this && c.State == AllocationState.Held).OrderBy(c => c.Number).ToList();
+    if (held.Count == 0) { return "Nobody holds any of it."; }
+    return "Held: " + string.Join("; ", held.Select(c => $"{this.InUnits(c.Amount)} for {c.Why}").ToList()) + ".";
+  }
+
+  private Allocation? ClaimUnder(Assignment a, string key) {
+    return Allocation.FirstOrDefault(c => c.Pool == this && c.Assignment == a && c.Key == key);
+  }
+
+  /// ⭐ CLAIM SOME OF A POOL FOR AN ASSIGNMENT. Held at once, or refused with `NotEnoughLeft` saying how much is left
+  /// and what the rest is held for. Claimed again under the same `key`, the claim already made is answered.
+  ///
+  /// `why` is what the claim is FOR, as everybody who sees the pool reads it — they need not be on the assignment.
+  ///
+  ///     stock.Claim(nordics, 80, "Nordic orders due this month", key: "march");
+  [Server, Authorize(ClaimsFromSharedPools)]
+  public Allocation Claim(Assignment a, decimal amount, string why, string key = "") {
+    this.RequireClaimable(a, amount, why);
+    var under = key.Trim() == "" ? Guid.NewGuid().ToString() : key.Trim();
+    var there = this.ClaimUnder(a, under);
+    if (there != null) { return there!; }
+    var left = this.Left();
+    if (amount > left) {
+      throw new NotEnoughLeft($"{this.InUnits(left)} of {this.Title} " + (left == 1 ? "is" : "are") + $" left, and “{a.Title}” asked for {this.InUnits(amount)}. {this.Holders()}") { Left = left };
+    }
+    var claim = new Allocation { Pool = this, Assignment = a, Key = under, Amount = amount, Asked = amount, Why = why.Trim(),
+                                 State = AllocationState.Held, HeldAt = DateTime.UtcNow };
+    this.Held = this.Held + amount;
+    NoteActivity(a, ActivityKind.Note, $"Holds {this.InUnits(amount)} of {this.Title}" + (claim.Why == "" ? "." : ": " + claim.Why));
+    Raise(new AllocationHeld { Allocation = claim });
+    return claim;
+  }
+
+  /// ⭐ ASK FOR SOME OF A POOL, AND WAIT FOR IT IF IT DOES NOT FIT. Held at once when there is room. Otherwise the
+  /// claim waits its turn — served in the order claims were made, when room appears — and the assignment carries a
+  /// piece of blocked work that says what it is waiting for.
+  [Server, Authorize(ClaimsFromSharedPools)]
+  public Allocation AskFor(Assignment a, decimal amount, string why, string key = "") {
+    this.RequireClaimable(a, amount, why);
+    var under = key.Trim() == "" ? Guid.NewGuid().ToString() : key.Trim();
+    var there = this.ClaimUnder(a, under);
+    if (there != null) { return there!; }
+    // Nobody jumps the queue: with somebody already waiting, a new claim waits behind them even if it would fit.
+    var queued = Allocation.Any(c => c.Pool == this && c.State == AllocationState.Waiting);
+    if (!queued && amount <= this.Left()) { return this.Claim(a, amount, why, under); }
+    var claim = new Allocation { Pool = this, Assignment = a, Key = under, Amount = amount, Asked = amount, Why = why.Trim(),
+                                 State = AllocationState.Waiting };
+    UnitOfWork.Commit();
+    var work = AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = claim.WaitingWorkKey(),
+                                                  Title = $"Wait for {this.InUnits(amount)} of {this.Title}", WaitingFor = "room in " + this.Title });
+    BlockWork(work, $"{this.InUnits(this.Left())} left. {this.Holders()}");
+    Raise(new AllocationWaiting { Allocation = claim });
+    return claim;
+  }
+
+  /// Whoever waits is served by the app itself, never by whoever made the room: they are seldom on the assignment
+  /// that waited, and may not read it.
+  [On] internal static void ServeWhoWaits(PoolChanged e) { e.Pool.GrantWaiting(); }
+
+  /// Give waiting claims what they asked for, in the order they asked, for as long as the next one fits.
+  [Server, Authorize(IsTheApp)]
+  internal void GrantWaiting() {
+    if (this.OverdrawnAt != null) { return; }
+    foreach (var claim in Allocation.Where(c => c.Pool == this && c.State == AllocationState.Waiting).OrderBy(c => c.Number).ToList()) {
+      if (claim.Assignment.State != AssignmentState.Open) { continue; }
+      if (claim.Amount > this.Left()) { return; }
+      claim.State = AllocationState.Held;
+      claim.HeldAt = DateTime.UtcNow;
+      this.Held = this.Held + claim.Amount;
+      var work = WorkOf(claim.Assignment, claim.WaitingWorkKey());
+      if (work != null && work!.State == WorkState.Open) { CloseWork(work!, WorkState.Done, $"Holds {this.InUnits(claim.Amount)} of {this.Title}."); }
+      NoteActivity(claim.Assignment, ActivityKind.Note, $"Holds {this.InUnits(claim.Amount)} of {this.Title}, after waiting for it.");
+      Raise(new AllocationHeld { Allocation = claim, AfterWaiting = true });
+    }
+  }
+
+  // ── when there is less, or more, than was thought ───────────────────────────────────────────────────────────────────
+
+  /// The pool is no longer overdrawn: nobody's share is in question any more.
+  [Server, Authorize(IsAuthenticated)]
+  internal void SettleOverdraft() {
+    if (this.OverdrawnAt == null || this.Held > this.Available) { return; }
+    this.OverdrawnAt = null;
+    foreach (var c in Allocation.Where(c => c.Pool == this && c.InQuestion).ToList()) { c.InQuestion = false; }
+  }
+
+  /// ⭐ RECORD WHAT THERE IS NOW — a count came in, a delivery arrived, a line went down. With more room, whoever waits
+  /// is served. With LESS than is held the pool is overdrawn: every assignment holding some of it is told its share is
+  /// in question, nothing of it can be used, and `PoolOverdrawn` is raised. The kit takes nothing from anybody.
+  [Server, Authorize(KeepsSharedPools)]
+  public void Correct(decimal available, string why) {
+    if (available < 0) { throw new ValidationException("A pool cannot hold less than nothing."); }
+    if (why.Trim() == "") { throw new ValidationException("Say why the amount changed."); }
+    var before = this.Available;
+    this.Available = available;
+    this.LastChange = why.Trim();
+    this.LastChangedAt = DateTime.UtcNow;
+    if (this.Held > available) {
+      var first = this.OverdrawnAt == null;
+      this.OverdrawnAt = this.OverdrawnAt ?? DateTime.UtcNow;
+      var over = this.Held - available;
+      foreach (var c in Allocation.Where(c => c.Pool == this && c.State == AllocationState.Held).ToList()) {
+        var told = c.InQuestion;
+        c.InQuestion = true;
+        if (!told) {
+          NoteActivity(c.Assignment, ActivityKind.Note,
+            $"{this.Title}: {this.InUnits(available)} now, {this.InUnits(before)} before — {why.Trim()} {this.InUnits(this.Held)} is held, {this.InUnits(over)} too many. This assignment's {this.InUnits(c.Amount)} is in question until it is decided who gives way.");
+        }
+      }
+      Raise(new PoolOverdrawn { Pool = this, By = over, Why = why.Trim() });
+      return;
+    }
+    this.SettleOverdraft();
+    Raise(new PoolChanged { Pool = this });
+  }
+
+  /// A pool, as its page shows it.
+  public class View {
+    public Guid Id;
+    public string Title = "";
+    public string Available = "";
+    public string Held = "";
+    public string Left = "";
+    public bool Overdrawn = false;
+    /// By how much, in words. "": it is not.
+    public string OverdrawnBy = "";
+    public string LastChange = "";
+    public List<Allocation.Line> Holding = [];
+    public List<Allocation.Line> Waiting = [];
+    public List<Allocation.Line> Ended = [];
+  }
+
+  /// ⭐ A POOL AS A PERSON READS IT: how much there is, how much is held and by whom, who waits, and what ended.
+  [Server, Authorize(IsAuthenticated)]
+  public static View Overview(Guid pool) {
+    var p = SharedPool.FirstOrDefault(x => x.Id == pool);
+    if (p == null) { throw new NotAuthorized("This pool is not yours to read."); }
+    var all = Allocation.Where(c => c.Pool == p).OrderBy(c => c.Number).ToList();
+    return new View {
+      Id = p!.Id, Title = p!.Title, Available = p!.InUnits(p!.Available), Held = p!.InUnits(p!.Held), Left = p!.InUnits(p!.Left()),
+      Overdrawn = p!.OverdrawnAt != null, OverdrawnBy = p!.Held > p!.Available ? p!.InUnits(p!.Held - p!.Available) : "",
+      LastChange = p!.LastChange,
+      Holding = all.Where(c => c.State == AllocationState.Held).Select(c => c.AsLine()).ToList(),
+      Waiting = all.Where(c => c.State == AllocationState.Waiting).Select(c => c.AsLine()).ToList(),
+      Ended = all.Where(c => c.State != AllocationState.Held && c.State != AllocationState.Waiting).Select(c => c.AsLine()).ToList(),
+    };
+  }
+}

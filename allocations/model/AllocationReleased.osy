@@ -1,0 +1,8 @@
+namespace Osysharp.Assignments.Allocations;
+
+[Event("Allocation given back")]
+public sealed class AllocationReleased {
+  public Allocation Allocation;
+  public string Why = "";
+  public override string Sentence() { return $"“{Allocation.Assignment.Title}” gave back {Allocation.Pool.InUnits(Allocation.Asked)} of {Allocation.Pool.Title}: {Why}"; }
+}

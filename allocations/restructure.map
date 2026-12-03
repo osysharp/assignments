@@ -1,0 +1,33 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Assignments.Allocations.AllocationLine -> Osysharp.Assignments.Allocations.Allocation.Line
+Osysharp.Assignments.Allocations.AllocationsOf -> Osysharp.Assignments.Allocations.Allocation.OpenFor
+Osysharp.Assignments.Allocations.Amount -> Osysharp.Assignments.Allocations.SharedPool.InUnits
+Osysharp.Assignments.Allocations.AskFor -> Osysharp.Assignments.Allocations.SharedPool.AskFor
+Osysharp.Assignments.Allocations.Claim -> Osysharp.Assignments.Allocations.SharedPool.Claim
+Osysharp.Assignments.Allocations.ClaimUnder -> Osysharp.Assignments.Allocations.SharedPool.ClaimUnder
+Osysharp.Assignments.Allocations.CorrectPool -> Osysharp.Assignments.Allocations.SharedPool.Correct
+Osysharp.Assignments.Allocations.CutAllocation -> Osysharp.Assignments.Allocations.Allocation.Cut
+Osysharp.Assignments.Allocations.EndWaitingWork -> Osysharp.Assignments.Allocations.Allocation.EndWaitingWork
+Osysharp.Assignments.Allocations.GiveBackWhenCalledOff -> Osysharp.Assignments.Allocations.Allocation.GiveBackWhenCalledOff
+Osysharp.Assignments.Allocations.GiveBackWhenDone -> Osysharp.Assignments.Allocations.Allocation.GiveBackWhenDone
+Osysharp.Assignments.Allocations.GiveBackWhenFailed -> Osysharp.Assignments.Allocations.Allocation.GiveBackWhenFailed
+Osysharp.Assignments.Allocations.GrantWaiting -> Osysharp.Assignments.Allocations.SharedPool.GrantWaiting
+Osysharp.Assignments.Allocations.HoldersOf -> Osysharp.Assignments.Allocations.SharedPool.Holders
+Osysharp.Assignments.Allocations.LeftIn -> Osysharp.Assignments.Allocations.SharedPool.Left
+Osysharp.Assignments.Allocations.LetGo -> Osysharp.Assignments.Allocations.Allocation.LetGo
+Osysharp.Assignments.Allocations.LetGoOfEverything -> Osysharp.Assignments.Allocations.Allocation.LetGoOfEverything
+Osysharp.Assignments.Allocations.LineOf -> Osysharp.Assignments.Allocations.Allocation.AsLine
+Osysharp.Assignments.Allocations.NewPool -> Osysharp.Assignments.Allocations.SharedPool.NewPool
+Osysharp.Assignments.Allocations.NotEnoughLeft -> Osysharp.Assignments.Allocations.SharedPool.NotEnoughLeft
+Osysharp.Assignments.Allocations.OpenPool -> Osysharp.Assignments.Allocations.SharedPool.Open
+Osysharp.Assignments.Allocations.PoolBy -> Osysharp.Assignments.Allocations.SharedPool.WithKey
+Osysharp.Assignments.Allocations.PoolOf -> Osysharp.Assignments.Allocations.SharedPool.Overview
+Osysharp.Assignments.Allocations.PoolView -> Osysharp.Assignments.Allocations.SharedPool.View
+Osysharp.Assignments.Allocations.ReleaseAllocation -> Osysharp.Assignments.Allocations.Allocation.Release
+Osysharp.Assignments.Allocations.RenamePool -> Osysharp.Assignments.Allocations.SharedPool.Rename
+Osysharp.Assignments.Allocations.RequireClaimable -> Osysharp.Assignments.Allocations.SharedPool.RequireClaimable
+Osysharp.Assignments.Allocations.ServeWhoWaits -> Osysharp.Assignments.Allocations.SharedPool.ServeWhoWaits
+Osysharp.Assignments.Allocations.SettleOverdraft -> Osysharp.Assignments.Allocations.SharedPool.SettleOverdraft
+Osysharp.Assignments.Allocations.UseAllocation -> Osysharp.Assignments.Allocations.Allocation.Use
+Osysharp.Assignments.Allocations.WaitingWorkKey -> Osysharp.Assignments.Allocations.Allocation.WaitingWorkKey

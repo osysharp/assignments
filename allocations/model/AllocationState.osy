@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments.Allocations;
+
+/// Where a claim stands. ⚠ Appended, never inserted: an enum is stored by position.
+public enum AllocationState {
+  /// The assignment holds it: nobody else can.
+  [Label("Held")] Held,
+  /// It did not fit when it was asked for, and waits its turn.
+  [Label("Waiting")] Waiting,
+  /// It was given back — by the assignment, or because the assignment closed.
+  [Label("Released")] Released,
+  /// It was used: it is gone from the pool for good.
+  [Label("Used")] Used,
+  /// The pool's keeper took all of it away when there turned out to be less than was thought.
+  [Label("Taken away")] Cut,
+  /// It was asked for and given up before it was ever held.
+  [Label("Withdrawn")] Withdrawn,
+}

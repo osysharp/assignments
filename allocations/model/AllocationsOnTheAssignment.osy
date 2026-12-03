@@ -1,0 +1,19 @@
+namespace Osysharp.Assignments.Allocations;
+
+using Osysharp.Assignments;
+
+/// ⭐ WHAT AN ASSIGNMENT HOLDS OF SHARED POOLS, AND WHAT IT WAITS FOR — drawn on every assignment's page
+/// (`AssignmentView`). Nothing when it holds nothing.
+[Contribution("Shared resources")]
+component AllocationsOnTheAssignment(Guid assignment) : AssignmentPanel {
+  List<Allocation.Line> lines = [];
+  on mount { try { lines = Allocation.OpenFor(assignment); } catch (Exception ex) { lines = []; } }
+  render {
+    if (lines.Count > 0) {
+      Stack(gap: 0, label: "Shared resources") {
+        Text("Shared resources", fontSize: FontSize.Subhead, fontWeight: FontWeight.Semibold);
+        foreach (var line in lines) { AllocationRow(line, false); }
+      }
+    }
+  }
+}

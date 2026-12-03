@@ -143,7 +143,7 @@ public class FoundryOffer {
 /// How many housings there are in the warehouse.
 [Action("Read the stock", Query)]
 public string StockOnHand(Disruption disruption) {
-  return Amount(disruption.Stock, disruption.Stock.Available) + " in " + disruption.Stock.Title + ".";
+  return disruption.Stock.InUnits(disruption.Stock.Available) + " in " + disruption.Stock.Title + ".";
 }
 
 /// The orders of one region that the disruption puts at risk.
@@ -160,15 +160,15 @@ public string RecordNeed(SalesRegion region, int housings) {
 /// Reserve housings from the shared stock for a region. Refused when that many are not left.
 [Action("Reserve stock")]
 public string ReserveStock(SalesRegion region, int housings) {
-  var held = Claim(region.Disruption.Stock, region.Job!, housings, $"{region.Name} orders due this month", key: "stock");
+  var held = region.Disruption.Stock.Claim(region.Job!, housings, $"{region.Name} orders due this month", key: "stock");
   region.FromStock = (int)held.Amount;
-  return $"{Amount(held.Pool, held.Amount)} are held for {region.Name}.";
+  return $"{held.Pool.InUnits(held.Amount)} are held for {region.Name}.";
 }
 
 /// Ask for housings from the shared stock and wait for them, when they are not left now.
 [Action("Wait for stock")]
 public string WaitForStock(SalesRegion region, int housings) {
-  var claim = AskFor(region.Disruption.Stock, region.Job!, housings, $"{region.Name} orders due this month", key: "stock");
+  var claim = region.Disruption.Stock.AskFor(region.Job!, housings, $"{region.Name} orders due this month", key: "stock");
   if (claim.State == AllocationState.Held) { region.FromStock = housings; return $"{housings} are held for {region.Name}."; }
   region.Waiting = housings;
   return $"{region.Name} waits its turn for {housings}.";
@@ -515,7 +515,7 @@ public HumanRequest AskWhoGivesWay(Disruption d) {
   return AssignmentRequests.Ask(d.Job, new NewRequest {
     Kind = RequestKind.Question, To = d.Director,
     Title = stock.Title + ": more is held than there is. Who gives way?",
-    Context = $"{stock.LastChange} There " + (stock.Available == 1 ? "is " : "are ") + $"{Amount(stock, stock.Available)}; {Amount(stock, stock.Held)} is held. Cut a region's share on the stock's page, then say here what you decided.",
+    Context = $"{stock.LastChange} There " + (stock.Available == 1 ? "is " : "are ") + $"{stock.InUnits(stock.Available)}; {stock.InUnits(stock.Held)} is held. Cut a region's share on the stock's page, then say here what you decided.",
     About = Subject.Of("Disruption", d.Id, d.Title, version: "replan " + d.Replans.ToString()),
     Within = TimeSpan.FromDays(1), AskedByName = "Disruption response",
   }, key: "who-gives-way-" + d.Replans.ToString());
@@ -542,7 +542,7 @@ public Disruption ReportDisruption(string title, string report, string stockKey,
   });
   AddCriterion(job, "The recovery plan is approved", key: "plan");
   AddItem(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The first report", Content = report, Source = new ItemSource { From = director.DisplayName } });
-  var stock = OpenPool(new NewPool { Key = stockKey, Title = stockTitle, Unit = "housings", Available = onHand });
+  var stock = SharedPool.Open(new SharedPool.NewPool { Key = stockKey, Title = stockTitle, Unit = "housings", Available = onHand });
   var d = new Disruption { Title = title, Report = report, Director = director, Job = job, Stock = stock };
   return d;
 }
@@ -560,7 +560,7 @@ public void BeginTheResponse(Disruption d) {
 public void RegionShipped(SalesRegion region, string report) {
   var job = region.Job!;
   var held = Allocation.FirstOrDefault(c => c.Assignment == job && c.State == AllocationState.Held);
-  if (held != null) { UseAllocation(held!, report); }
+  if (held != null) { held!.Use(report); }
   var evidence = AddItem(job, new NewItem { Kind = ItemKind.Evidence, Key = "shipped", Title = region.Name + ": shipped", Content = report,
                                             Source = new ItemSource { From = Session.CurrentUser!.DisplayName } });
   MeetWith(CriterionOf(job, "fulfilled"), evidence, "Reported by " + Session.CurrentUser!.DisplayName);
@@ -587,7 +587,7 @@ public void ResolvedByAgreement(SalesRegion region, string why) {
 }
 
 /// A count came in: the director records what there is now.
-public void StockCounted(Disruption d, int onHand, string why) { CorrectPool(d.Stock, onHand, why); }
+public void StockCounted(Disruption d, int onHand, string why) { d.Stock.Correct(onHand, why); }
 
 // ── what the app hears from the shared stock ────────────────────────────────────────────────────────────────────────
 
@@ -603,7 +603,7 @@ public void StockCounted(Disruption d, int onHand, string why) { CorrectPool(d.S
   if (region == null) { return; }
   region!.FromStock = (int)e.To;
   region!.NeedsReplan = true;
-  ReopenCriterion(CriterionOf(region!.Job!, "plan"), $"Its share of {e.Allocation.Pool.Title} was cut from {Amount(e.Allocation.Pool, e.From)} to {Amount(e.Allocation.Pool, e.To)}: {e.Why}");
+  ReopenCriterion(CriterionOf(region!.Job!, "plan"), $"Its share of {e.Allocation.Pool.Title} was cut from {e.Allocation.Pool.InUnits(e.From)} to {e.Allocation.Pool.InUnits(e.To)}: {e.Why}");
 }
 
 /// A region that waited is served.
