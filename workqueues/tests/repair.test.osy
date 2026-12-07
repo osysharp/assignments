@@ -236,7 +236,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(Actor.Of<ServiceCoordinator>().Id, finding.AddedBy!.Id);
     Assert.Contains("its reader ran out of its allowance", CurrentOf(finding).Content);
     // The job waits on the customer, and says so.
-    Assert.Equal(["Carl Lind"], ConditionsOf(r.Job).NextStepWith);
+    Assert.Equal(["Carl Lind"], r.Job.Conditions().NextStepWith);
   }
 
   // ── Wed 5 Mar. The operator's readings; the technician is asked to inspect. ──
@@ -266,7 +266,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
   }
   runas (Mona) {
     // The job's trail says the date passed and who it went on to; the job itself is overdue on that piece.
-    var said = ActivityOf(TheRepair(repair).Job).Select(l => l.Said).ToList();
+    var said = TheRepair(repair).Job.RecentActivity().Select(l => l.Said).ToList();
     Assert.True(said.Any(s => s.Contains("Inspect the valve block of press P-200") && s.Contains("Ines Falk")));
   }
 
@@ -302,8 +302,8 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var approval = Mine("Service coordinator proposes");
     Assert.Equal("Service coordinator proposes: Order a part", approval.Title);
     Assert.Equal("The pilot valve's seat is scored. A new valve block replaces the valve and its seals in one visit.", approval.Context);
-    var card = ProposalCardOf(AgentProposal.Single(p => p.Status == ProposalStatus.Waiting).Id)!;
-    Assert.Equal(["Press P-200", "valve block assembly"], card.Lines.Select(l => l.Value).ToList());
+    var card = ProposalCard.OfProposal(AgentProposal.Single(p => p.Status == ProposalStatus.Waiting).Id)!;
+    Assert.Equal(["Press P-200", "valve block assembly"], card.Call.Lines.Select(l => l.Named == "" ? l.Value : l.Named).ToList());
     Assert.Equal("", Press().PartOnOrder);
     // ⭐ She says no, and why. The reason reaches the coordinator, which proposes the smaller part.
     AnswerRequest(approval, RequestAnswer.Reject("Not the whole block: Ines found the block sound. The pilot valve only."));
@@ -326,7 +326,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var r = TheRepair(repair);
     Assert.Equal(RepairStage.CostApproval, r.Stage);
     Assert.Equal(520m, r.Cost);
-    Assert.Equal(CriterionState.Met, CriterionOf(r.Job, "cause").State);
+    Assert.Equal(CriterionState.Met, r.Job.CriterionKeyed("cause").State);
   }
 
   // ── Tue 11 Mar. The customer approves this quote, as it stands. ──
@@ -350,8 +350,8 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(2, r.Job.Criteria.Count(c => c.State == CriterionState.Met));
     Assert.Equal("Pilot valve changed, seals renewed. Ran clean on the test run.", CurrentOf(ItemOf(r.Job, "fitting-1")!).Content);
     // What done means is not met by the workshop's own word: the job cannot be closed yet, and says on whom it waits.
-    Assert.Throws<CriteriaUnmet>(() => CompleteAssignment(r.Job, "Fitted and tested."));
-    Assert.Equal(["Carl Lind"], ConditionsOf(r.Job).NextStepWith);
+    Assert.Throws<CriteriaUnmet>(() => r.Job.Complete("Fitted and tested."));
+    Assert.Equal(["Carl Lind"], r.Job.Conditions().NextStepWith);
   }
 
   // ── Mon 17 Mar. It did not hold. The SAME job looks again; the coordinator cannot be reached. ──
@@ -366,7 +366,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(1, Assignment.Count());                                              // the same job, not a second one
     Assert.Equal(3, r.Job.Criteria.Count(c => c.State == CriterionState.Unmet));      // nothing it had settled is taken as settled
     Assert.Equal("Faulted 3 times in the shift. The same E41, about an hour into the shift.", CurrentOf(ItemOf(r.Job, "shift-1")!).Content);
-    var trail = ActivityOf(r.Job, 200).Select(l => l.Said).ToList();
+    var trail = r.Job.RecentActivity(200).Select(l => l.Said).ToList();
     Assert.True(trail.Any(l => l.Contains("The press faulted 3 times in the first shift after the pilot valve was fitted.")));
     // Everything it learnt the first time is still there: the report, the readings, the inspection, the supplier's
     // answer, the fitting, the shift.
@@ -419,7 +419,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal("A sensor cable was fitted and the press ran a full shift clean.", r.Job.Outcome);
     Assert.Equal(3, r.Job.Criteria.Count(c => c.State == CriterionState.Met));
     // The last criterion is met by the customer's own report, which is an item of the job.
-    Assert.Equal(ItemOf(r.Job, "shift-2")!.Id, CriterionOf(r.Job, "clean").Evidence);
+    Assert.Equal(ItemOf(r.Job, "shift-2")!.Id, r.Job.CriterionKeyed("clean").Evidence);
     Assert.Equal("sensor cable", Press().PartOnOrder);
     Assert.Equal(2, Press().PartsOrdered);
     Assert.Equal(0, Requests.WaitedOnBy("Assignment", r.Job.Id).Count(q => q.Status == RequestStatus.Open));
@@ -507,10 +507,10 @@ void each_reader_of_a_repair_sees_what_is_theirs() {
     Assert.Contains("Found by hand, look 2", findings);
     Assert.Equal(2, findings.Count(f => f == "The repair of press P-200 — result"));
     kept = ItemsOf(r.Job).Count;
-    var inspection = InspectAgentWork(first)!;
+    var inspection = WorkInspection.OfTask(first)!;
     Assert.Equal("Why press P-200 faults", inspection.About);
     Assert.Contains("look 1", inspection.Brief);
-    Assert.True(VerifyTrace(AgentTask.Single(t => t.Id == first)).Intact);
+    Assert.True(AgentTask.Single(t => t.Id == first).VerifyTrace().Intact);
     Assert.True(ProcessRunOf(run)!.Cost.Known);
   }
   // The technician who was on the job: the job and what it holds — and not what the models cost.

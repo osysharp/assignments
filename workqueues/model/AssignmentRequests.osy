@@ -16,7 +16,7 @@ public class AssignmentRequests {
   /// The person asked need not be on the assignment: the request is in their inbox either way.
   public static HumanRequest Ask(Assignment a, NewRequest ask, string key = "", string branch = "") {
     if (key != "") {
-      var there = WorkOf(a, key);
+      var there = a.WorkKeyed(key);
       if (there != null && there!.Subject != null && there!.SubjectType == RequestWork) {
         var put = HumanRequest.FirstOrDefault(r => r.Id == there!.Subject);
         if (put != null) { return put!; }
@@ -63,7 +63,7 @@ public class AssignmentRequests {
   private static AssignmentWork Attach(Assignment a, HumanRequest r, string key, string branch) {
     var waitingFor = r.Asks == RequestKind.Approval ? "their approval" : r.Asks == RequestKind.Information ? "the details asked for" : "their answer";
     if (r.To == null && r.OutsideName != "") { waitingFor = waitingFor.Replace("their", r.OutsideName + "'s"); }
-    return AttachWork(a, new WorkAttachment {
+    return AssignmentWork.Attach(a, new WorkAttachment {
       Kind = WorkKind.Request, Key = key != "" ? key : "request:" + r.Id.ToString(), Title = r.Title, Subject = r.Id, SubjectType = RequestWork,
       Branch = branch, WaitingOn = r.To, WaitingFor = waitingFor, DueAt = r.DueAt,
     });
@@ -97,25 +97,25 @@ public class AssignmentRequests {
     var said = outcome.Approved ? $"Approved by {who}."
              : outcome.Rejected ? $"Not approved by {who}: {outcome.Comment}"
              : $"Answered by {who}.";
-    CloseWork(work!, WorkState.Done, said);
+    work!.Close(WorkState.Done, said);
   }
 
   [On]
   internal static void ClosedWhenItRanOut(HumanRequestExpired e) {
     var work = OpenWorkOf(e.Request);
-    if (work != null) { CloseWork(work!, WorkState.Failed, "Nobody answered in the time it could wait."); }
+    if (work != null) { work!.Close(WorkState.Failed, "Nobody answered in the time it could wait."); }
   }
 
   [On]
   internal static void ClosedWhenCalledOff(HumanRequestCancelled e) {
     var work = OpenWorkOf(e.Request);
-    if (work != null) { CloseWork(work!, WorkState.Cancelled, e.Why == "" ? "The request was called off." : "The request was called off: " + e.Why); }
+    if (work != null) { work!.Close(WorkState.Cancelled, e.Why == "" ? "The request was called off." : "The request was called off: " + e.Why); }
   }
 
   [On]
   internal static void RemindersAreOnTheTrail(HumanRequestReminded e) {
     var work = OpenWorkOf(e.Request);
-    if (work != null) { NoteWorkActivity(work!, ActivityKind.Reminder, $"reminder {e.Number} sent."); }
+    if (work != null) { work!.NoteActivity(ActivityKind.Reminder, $"reminder {e.Number} sent."); }
   }
 
   [On]
@@ -124,10 +124,10 @@ public class AssignmentRequests {
     if (work == null) { return; }
     // Late is not closed: the work stays open, and the next step moves with the request when it goes on to somebody.
     if (e.EscalatedTo != null) {
-      UpdateWork(work!, new WorkUpdate { WaitingOn = e.EscalatedTo });
-      NoteWorkActivity(work!, ActivityKind.Note, $"its date passed with no answer; it went on to {NameOf(e.EscalatedTo)}.");
+      work!.Change(new WorkUpdate { WaitingOn = e.EscalatedTo });
+      work!.NoteActivity(ActivityKind.Note, $"its date passed with no answer; it went on to {AssignmentWords.NameOf(e.EscalatedTo)}.");
     } else {
-      NoteWorkActivity(work!, ActivityKind.Note, "its date passed with no answer. It still waits.");
+      work!.NoteActivity(ActivityKind.Note, "its date passed with no answer. It still waits.");
     }
   }
 
@@ -135,7 +135,7 @@ public class AssignmentRequests {
   internal static void ANewDateMovesWithIt(HumanRequestRetimed e) {
     var work = OpenWorkOf(e.Request);
     if (work == null || e.Request.DueAt == null) { return; }
-    UpdateWork(work!, new WorkUpdate { DueAt = e.Request.DueAt, Why = e.Why == "" ? "The request was given a new date." : e.Why });
+    work!.Change(new WorkUpdate { DueAt = e.Request.DueAt, Why = e.Why == "" ? "The request was given a new date." : e.Why });
   }
 
   /// The ids of an assignment's open requests, as whoever is looking may read its work. Empty: none, or not theirs.

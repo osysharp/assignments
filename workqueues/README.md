@@ -7,7 +7,7 @@ work queue until it is answered. With both in an app, a request put for an assig
 work, and stays in step with it.
 
 ```osy
-use Osysharp.Assignments@2;
+use Osysharp.Assignments@3;
 use Osysharp.HumanRequests@1;
 use Osysharp.Assignments.WorkQueues@2;
 
@@ -98,7 +98,7 @@ void an_answer_closes_the_work_and_completes_nothing() {
     // No request is open now — and nothing is done either: what done means is the criteria, and none is met.
     Assert.Equal(AssignmentState.Open, a.State);
     Assert.Equal(3, a.Criteria.Count(c => c.State == CriterionState.Unmet));
-    Assert.Throws<CriteriaUnmet>(() => CompleteAssignment(a, "The customer approved."));
+    Assert.Throws<CriteriaUnmet>(() => a.Complete("The customer approved."));
   }
 }
 ```

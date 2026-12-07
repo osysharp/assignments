@@ -48,10 +48,10 @@ void the_queue_and_the_audit_show_every_unresolved_item() {
     Assert.Equal(["Carl Lind", "Tariq Aziz"], open.Select(w => w.WaitingOn!.DisplayName).ToList());
     Assert.Equal(["their approval", "their answer"], open.Select(w => w.WaitingFor).ToList());
     Assert.Equal(WorkKind.Request, open[0].Kind);
-    Assert.Equal(["Carl Lind", "Tariq Aziz"], ConditionsOf(a).NextStepWith);
+    Assert.Equal(["Carl Lind", "Tariq Aziz"], a.Conditions().NextStepWith);
     Assert.Equal(2, AssignmentRequests.Open(a).Count);
     Assert.Equal(2, AssignmentRequests.Waiting(job).Count);
-    var trail = ActivityOf(a).Select(l => l.Said).ToList();
+    var trail = a.RecentActivity().Select(l => l.Said).ToList();
     Assert.Contains("Request: Approve the cost of the repair?", trail);
     Assert.Contains("Request: When can you be on site?", trail);
     Assert.Equal(job, AssignmentRequests.Of(Requests.WaitedOnBy("Assignment", job)[0])!.Id);
@@ -76,7 +76,7 @@ void an_answer_closes_the_work_and_completes_nothing() {
     // No request is open now — and nothing is done either: what done means is the criteria, and none is met.
     Assert.Equal(AssignmentState.Open, a.State);
     Assert.Equal(3, a.Criteria.Count(c => c.State == CriterionState.Unmet));
-    Assert.Throws<CriteriaUnmet>(() => CompleteAssignment(a, "The customer approved."));
+    Assert.Throws<CriteriaUnmet>(() => a.Complete("The customer approved."));
   }
 }
 
@@ -103,7 +103,7 @@ void a_request_called_off_or_out_of_time_closes_its_work_and_waives_nothing() {
     Background.Settle();
     var a = JobBy(job);
     Assert.Equal(WorkState.Open, AssignmentWork.Single(w => w.Subject == quote).State);
-    Assert.Contains("Approve the cost of the repair?: its date passed with no answer. It still waits.", ActivityOf(a).Select(l => l.Said).ToList());
+    Assert.Contains("Approve the cost of the repair?: its date passed with no answer. It still waits.", a.RecentActivity().Select(l => l.Said).ToList());
     // The manager calls the visit question off.
     CancelRequest(HumanRequest.Single(r => r.Id == visit), "The site is closed this month.");
     Workflow.Settle(HumanRequest.Single(r => r.Id == visit));
@@ -190,7 +190,7 @@ void what_an_agent_proposes_while_working_for_an_assignment_is_the_assignments_t
     Assert.Equal("Approved by Tariq Aziz.", work[1].Result);
     Assert.Equal(AgentTaskStatus.Done, AgentTask.Single(t => t.Id == task).Status);
     // What the work spent is on the job.
-    Assert.True(CostOf(a).TotalMicros > 0);
+    Assert.True(a.Cost().TotalMicros > 0);
   }
 }
 
@@ -200,7 +200,7 @@ void what_an_agent_proposes_while_working_for_an_assignment_is_the_assignments_t
 void nothing_more_is_asked_for_a_job_that_is_closed() {
   var job = OpenPressJob();
   runas (Mona) {
-    CancelAssignment(JobBy(job), "The customer scrapped the press.");
+    JobBy(job).Cancel("The customer scrapped the press.");
     Assert.Throws<AssignmentClosed>(() => AskForAVisit(JobBy(job), Tariq));
     Assert.Equal(0, HumanRequest.Count());
   }

@@ -83,7 +83,7 @@ entity RepairQuote {
 
 /// Open the job for a press that faults — with the technician and the diagnoser's own account on it.
 public Assignment OpenRepair(Machine machine, Person technician) {
-  return OpenAssignment(new NewAssignment {
+  return Assignment.Open(new NewAssignment {
     Title = "Press " + machine.Serial + " faults intermittently",
     Goal = "The press runs a full shift without faulting.",
     Criteria = ["The cause is found", "The customer approved the cost", "The press ran clean for a shift"],
