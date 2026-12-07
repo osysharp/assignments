@@ -16,8 +16,8 @@
 // ⚑ AN ANSWER CLOSES THE WORK AND COMPLETES NOTHING. The assignment is done when its criteria are met; a request that
 //   ran out of time, or was called off, closes its piece of work as failed or cancelled and waives nothing.
 package Osysharp.Assignments.WorkQueues {
-  version     "2.1.0";
-  minPlatform "0.28.1";
+  version     "2.2.0";
+  minPlatform "0.28.0";
   summary     "what an assignment asks of people: a request put for an assignment is a piece of its work and an item in the inbox of whoever it waits on; what an agent proposes or asks while working for the assignment is attached by itself; the answer closes the work, a reminder and a missed date are on the assignment's trail; the assignment's page lists who it is waiting on, and the inbox item says which assignment it is part of.";
   completes   Osysharp.Assignments@3, Osysharp.HumanRequests@1;
 
