@@ -14,7 +14,7 @@ void a_claim_is_held_and_one_that_does_not_fit_is_refused_saying_who_holds_the_r
     Assert.Equal(80, Stock().Held);
     Assert.Equal(40, Stock().Left());
     // It is said on the job, where whoever follows the job reads it.
-    Assert.True(ActivityOf(JobBy(jobs[0]), 20).Any(l => l.Said == "Holds 80 housings of Housings in the Malmö warehouse: Nordic orders due this month"));
+    Assert.True(JobBy(jobs[0]).RecentActivity(20).Any(l => l.Said == "Holds 80 housings of Housings in the Malmö warehouse: Nordic orders due this month"));
   }
   runas (Clara) {
     var refused = Assert.Throws<SharedPool.NotEnoughLeft>(() => Stock().Claim(JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"));
@@ -55,7 +55,7 @@ void a_claim_that_does_not_fit_can_wait_and_is_served_in_the_order_it_asked() {
     var waiting = Stock().AskFor(JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock");
     Assert.Equal(AllocationState.Waiting, waiting.State);
     // The job says what it waits for, as a piece of its work that cannot move.
-    var work = WorkOf(JobBy(jobs[1]), waiting.WaitingWorkKey())!;
+    var work = JobBy(jobs[1]).WorkKeyed(waiting.WaitingWorkKey())!;
     Assert.Equal("Wait for 60 housings of Housings in the Malmö warehouse", work.Title);
     Assert.True(work.Blocked);
     Assert.Equal("20 housings left. Held: 100 housings for Nordic orders due this month.", work.BlockedWhy);
@@ -74,9 +74,9 @@ void a_claim_that_does_not_fit_can_wait_and_is_served_in_the_order_it_asked() {
     Assert.Equal(AllocationState.Held, ClaimOf(jobs[1]).State);
     Assert.Equal(AllocationState.Waiting, ClaimOf(jobs[2]).State);
     Assert.Equal(110, Stock().Held);
-    var work = WorkOf(JobBy(jobs[1]), ClaimOf(jobs[1]).WaitingWorkKey())!;
+    var work = JobBy(jobs[1]).WorkKeyed(ClaimOf(jobs[1]).WaitingWorkKey())!;
     Assert.Equal(WorkState.Done, work.State);
-    Assert.True(ActivityOf(JobBy(jobs[1]), 20).Any(l => l.Said == "Holds 60 housings of Housings in the Malmö warehouse, after waiting for it."));
+    Assert.True(JobBy(jobs[1]).RecentActivity(20).Any(l => l.Said == "Holds 60 housings of Housings in the Malmö warehouse, after waiting for it."));
   }
 }
 
@@ -88,7 +88,7 @@ void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   runas (Deniz) { Stock().AskFor(JobBy(jobs[2]), 30, "UK orders due this month", key: "stock"); }
 
   // The Nordic job is called off: what it held goes back, and both who waited are served, in turn.
-  runas (Bram) { CancelAssignment(JobBy(jobs[0]), "The Nordic customers took another pump."); }
+  runas (Bram) { JobBy(jobs[0]).Cancel("The Nordic customers took another pump."); }
   Background.Settle();
   runas (Astrid) {
     Assert.Equal(AllocationState.Released, ClaimOf(jobs[0]).State);
@@ -99,7 +99,7 @@ void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   }
   // A job that was waiting and is called off waits no more, and a closed job claims nothing.
   runas (Deniz) {
-    CancelAssignment(JobBy(jobs[2]), "The UK customers agreed to wait.");
+    JobBy(jobs[2]).Cancel("The UK customers agreed to wait.");
     Assert.Throws<AssignmentClosed>(() => Stock().Claim(JobBy(jobs[2]), 5, "More", key: "late"));
   }
   Background.Settle();
@@ -130,7 +130,7 @@ void less_than_was_thought_overdraws_the_pool_and_its_keeper_decides_who_gives_w
     Assert.Equal(["UK"], view.Waiting.Select(l => l.AssignmentTitle).ToList());
   }
   runas (Bram) {
-    Assert.True(ActivityOf(JobBy(jobs[0]), 20).Any(l => l.Said == "Housings in the Malmö warehouse: 90 housings now, 120 housings before — The count found 30 housings damaged by damp. 120 housings is held, 30 housings too many. This assignment's 80 housings is in question until it is decided who gives way."));
+    Assert.True(JobBy(jobs[0]).RecentActivity(20).Any(l => l.Said == "Housings in the Malmö warehouse: 90 housings now, 120 housings before — The count found 30 housings damaged by damp. 120 housings is held, 30 housings too many. This assignment's 80 housings is in question until it is decided who gives way."));
     // A share that is in question cannot be used.
     var refused = Assert.Throws<ValidationException>(() => ClaimOf(jobs[0]).Use("Shipped"));
     Assert.Equal("Housings in the Malmö warehouse is overdrawn, and this share of it has not been decided: it cannot be used yet.", refused.Message);
@@ -152,7 +152,7 @@ void less_than_was_thought_overdraws_the_pool_and_its_keeper_decides_who_gives_w
   runas (Bram) {
     Assert.Equal(50, ClaimOf(jobs[0]).Amount);
     Assert.Equal(80, ClaimOf(jobs[0]).Asked);
-    Assert.True(ActivityOf(JobBy(jobs[0]), 20).Any(l => l.Said == "Holds 50 housings of Housings in the Malmö warehouse, down from 80 housings: Nordic orders 14 to 19 can ship in June."));
+    Assert.True(JobBy(jobs[0]).RecentActivity(20).Any(l => l.Said == "Holds 50 housings of Housings in the Malmö warehouse, down from 80 housings: Nordic orders 14 to 19 can ship in June."));
     // What it still holds can be used again — and what is used is gone from the pool for good.
     ClaimOf(jobs[0]).Use("Shipped on 16 May.");
   }
@@ -175,7 +175,7 @@ void each_person_does_what_is_theirs_with_a_pool_and_nothing_else() {
   var jobs = ThreeJobsAndAPool();
   runas (Bram) { Stock().Claim(JobBy(jobs[0]), 80, "Nordic orders due this month", key: "stock"); }
   // A region's lead claims for the job they act on — not for one they only follow.
-  runas (Bram) { AddParticipant(JobBy(jobs[0]), Clara, ParticipantRole.Observer); }
+  runas (Bram) { JobBy(jobs[0]).Involve(Clara, ParticipantRole.Observer); }
   runas (Clara) { Assert.Denied(() => Stock().Claim(JobBy(jobs[0]), 10, "For the Nordics", key: "mine")); }
   // A lead does not say what there is, and does not decide who gives way.
   runas (Bram) {

@@ -121,7 +121,7 @@ public entity SharedPool {
     var claim = new Allocation { Pool = this, Assignment = a, Key = under, Amount = amount, Asked = amount, Why = why.Trim(),
                                  State = AllocationState.Held, HeldAt = DateTime.UtcNow };
     this.Held = this.Held + amount;
-    NoteActivity(a, ActivityKind.Note, $"Holds {this.InUnits(amount)} of {this.Title}" + (claim.Why == "" ? "." : ": " + claim.Why));
+    a.NoteActivity(ActivityKind.Note, $"Holds {this.InUnits(amount)} of {this.Title}" + (claim.Why == "" ? "." : ": " + claim.Why));
     Raise(new AllocationHeld { Allocation = claim });
     return claim;
   }
@@ -141,9 +141,9 @@ public entity SharedPool {
     var claim = new Allocation { Pool = this, Assignment = a, Key = under, Amount = amount, Asked = amount, Why = why.Trim(),
                                  State = AllocationState.Waiting };
     UnitOfWork.Commit();
-    var work = AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = claim.WaitingWorkKey(),
+    var work = AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = claim.WaitingWorkKey(),
                                                   Title = $"Wait for {this.InUnits(amount)} of {this.Title}", WaitingFor = "room in " + this.Title });
-    BlockWork(work, $"{this.InUnits(this.Left())} left. {this.Holders()}");
+    work.Block($"{this.InUnits(this.Left())} left. {this.Holders()}");
     Raise(new AllocationWaiting { Allocation = claim });
     return claim;
   }
@@ -162,9 +162,9 @@ public entity SharedPool {
       claim.State = AllocationState.Held;
       claim.HeldAt = DateTime.UtcNow;
       this.Held = this.Held + claim.Amount;
-      var work = WorkOf(claim.Assignment, claim.WaitingWorkKey());
-      if (work != null && work!.State == WorkState.Open) { CloseWork(work!, WorkState.Done, $"Holds {this.InUnits(claim.Amount)} of {this.Title}."); }
-      NoteActivity(claim.Assignment, ActivityKind.Note, $"Holds {this.InUnits(claim.Amount)} of {this.Title}, after waiting for it.");
+      var work = claim.Assignment.WorkKeyed(claim.WaitingWorkKey());
+      if (work != null && work!.State == WorkState.Open) { work!.Close(WorkState.Done, $"Holds {this.InUnits(claim.Amount)} of {this.Title}."); }
+      claim.Assignment.NoteActivity(ActivityKind.Note, $"Holds {this.InUnits(claim.Amount)} of {this.Title}, after waiting for it.");
       Raise(new AllocationHeld { Allocation = claim, AfterWaiting = true });
     }
   }
@@ -198,7 +198,7 @@ public entity SharedPool {
         var told = c.InQuestion;
         c.InQuestion = true;
         if (!told) {
-          NoteActivity(c.Assignment, ActivityKind.Note,
+          c.Assignment.NoteActivity(ActivityKind.Note,
             $"{this.Title}: {this.InUnits(available)} now, {this.InUnits(before)} before — {why.Trim()} {this.InUnits(this.Held)} is held, {this.InUnits(over)} too many. This assignment's {this.InUnits(c.Amount)} is in question until it is decided who gives way.");
         }
       }

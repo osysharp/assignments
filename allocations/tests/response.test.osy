@@ -166,7 +166,7 @@ void TheResponseToTheShortfall(Guid disruption) {
 
   // Fri 9 May: the UK's job is handed to Bram.
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Astrid) { SetAssignmentOwner(Region("UK").Job!, Bram); }
+  runas (Astrid) { Region("UK").Job!.SetOwner(Bram); }
 
   // Mon 12 May: the UK's customers agree to wait; its job is called off, and resolved by agreement.
   TestClock.Advance(TimeSpan.FromDays(3));
@@ -283,8 +283,8 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     Assert.Equal(20, Region("DACH").FromFoundry);
     Assert.Equal("sales@ferrol.example", Heard.Single(h => h.What == "mailed").To);
     var uk = Region("UK").Job!;
-    Assert.True(ConditionsOf(uk).Blocked);
-    Assert.Equal(CriterionState.Met, CriterionOf(Region("Nordics").Job!, "plan").State);
+    Assert.True(uk.Conditions().Blocked);
+    Assert.Equal(CriterionState.Met, Region("Nordics").Job!.CriterionKeyed("plan").State);
     // The plan as a whole is hers to approve.
     var plan = Mine("Approve the recovery plan");
     Assert.Contains("needs 60: 40 from stock, 20 from the foundry, 0 waiting", plan.FactsJson);
@@ -310,7 +310,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
 
   // ── Fri 9 May. The UK's lead moves on: its job is handed to Bram. ──
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Astrid) { SetAssignmentOwner(Region("UK").Job!, Bram); }
+  runas (Astrid) { Region("UK").Job!.SetOwner(Bram); }
 
   // ── Mon 12 May. The UK's customers agree to wait: its job is called off, and what it waited for with it. ──
   TestClock.Advance(TimeSpan.FromDays(3));
@@ -320,10 +320,10 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     var uk = Region("UK").Job!;
     Assert.Equal(AssignmentState.Cancelled, uk.State);
     Assert.Equal(AllocationState.Withdrawn, ClaimOf(uk.Id).State);
-    Assert.Equal(WorkState.Cancelled, WorkOf(uk, ClaimOf(uk.Id).WaitingWorkKey())!.State);
+    Assert.Equal(WorkState.Cancelled, uk.WorkKeyed(ClaimOf(uk.Id).WaitingWorkKey())!.State);
     // The response is not done by that: what it promised for the UK is neither fulfilled nor accepted as resolved.
     Assert.Equal(ResponseStage.Executing, StageOf(disruption));
-    Assert.Throws<CriteriaUnmet>(() => CompleteAssignment(TheDisruption(disruption).Job, "Done."));
+    Assert.Throws<CriteriaUnmet>(() => TheDisruption(disruption).Job.Complete("Done."));
     ResolvedByAgreement(Region("UK"), "Resolved with the customers: delivery in July. Not fulfilled this month.");
   }
   LetItGoOn(disruption);
@@ -341,7 +341,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   }
   // Both regions are told, on their own jobs — and neither can ship from a share that is in question.
   runas (Clara) {
-    Assert.True(ActivityOf(Region("DACH").Job!, 50).Any(l => l.Said.EndsWith("This assignment's 40 housings is in question until it is decided who gives way.")));
+    Assert.True(Region("DACH").Job!.RecentActivity(50).Any(l => l.Said.EndsWith("This assignment's 40 housings is in question until it is decided who gives way.")));
     Assert.Throws<ValidationException>(() => RegionShipped(Region("DACH"), "Shipped."));
     UnitOfWork.Discard();
   }
@@ -356,7 +356,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   runas (Bram) {
     var nordics = Region("Nordics");
     Assert.Equal(50, nordics.FromStock);
-    Assert.Equal(CriterionState.Unmet, CriterionOf(nordics.Job!, "plan").State);
+    Assert.Equal(CriterionState.Unmet, nordics.Job!.CriterionKeyed("plan").State);
     // The revised plan moves customers' orders: that is his to approve, again.
     var proposal = Proposed();
     Assert.EndsWith("proposes: Move orders to next month", proposal.Title);
@@ -368,7 +368,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     Assert.Equal(ResponseStage.Executing, StageOf(disruption));
     Assert.Equal(1, TheDisruption(disruption).Replans);
     Assert.Equal(30, Region("Nordics").Deferred);
-    Assert.Equal(CriterionState.Met, CriterionOf(Region("Nordics").Job!, "plan").State);
+    Assert.Equal(CriterionState.Met, Region("Nordics").Job!.CriterionKeyed("plan").State);
     // DACH's plan was never in question: it was not asked to plan again.
     Assert.Equal(0, AgentTask.Count(t => t.RunState == "Replanning" && t.About == "Revised plan: DACH"));
     Assert.False(SharedPool.Overview(Stock().Id).Overdrawn);
@@ -456,7 +456,7 @@ void each_reader_of_a_response_sees_what_is_theirs() {
     Assert.Equal(1, Assignment.Count(a => a.Id == dach));
     Assert.Equal(0, Assignment.Count(a => a.Id == nordics));
     // Her job opens for her although the response above it is not hers to read: the link says so, and names nothing.
-    var sheet = SheetOf(dach)!;
+    var sheet = AssignmentSheet.Load(dach)!;
     Assert.Equal("DACH: keep this month's promises", sheet.Title);
     Assert.Contains("Opened under an assignment you are not on", sheet.Links.Select(l => l.How + " " + l.Title).ToList());
     var pool = SharedPool.Overview(stock);

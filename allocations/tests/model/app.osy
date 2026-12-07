@@ -436,14 +436,14 @@ public SalesRegion RegionBy(Guid id) { return SalesRegion.Single(r => r.Id == id
 public void OpenTheRegions(Disruption d) {
   foreach (var region in SalesRegion.Where(r => r.Disruption == d).OrderBy(r => r.Rank).ToList()) {
     if (region.Job != null) { continue; }
-    var job = OpenAssignment(new NewAssignment {
+    var job = Assignment.Open(new NewAssignment {
       Title = region.Name + ": keep this month's promises", Goal = "Every order in " + region.Name + " that needed the part is shipped, or re-dated with the customer's agreement.",
       Parent = d.Job, ParentCriterion = region.Name + ": commitments fulfilled or resolved",
       Owner = region.Lead, Assignees = [Agents.Of<RecoveryPlanner>().Actor], Budget = 0.05m,
     });
-    AddCriterion(job, "The region's plan covers what its orders need", key: "plan");
-    AddCriterion(job, "The orders are shipped or re-dated", key: "fulfilled");
-    LinkAssignments(job, d.Job, Osysharp.Assignments.LinkKind.RelatedTo, "Draws on " + d.Stock.Title);
+    AssignmentCriterion.Declare(job, "The region's plan covers what its orders need", key: "plan");
+    AssignmentCriterion.Declare(job, "The orders are shipped or re-dated", key: "fulfilled");
+    AssignmentLink.Link(job, d.Job, Osysharp.Assignments.LinkKind.RelatedTo, "Draws on " + d.Stock.Title);
     region.Job = job;
   }
 }
@@ -474,7 +474,7 @@ public void KeepNeed(Guid request, RequestOutcome answer) {
 public void KeepPlan(Guid region, bool done, string why) {
   var r = SalesRegion.Single(x => x.Id == region);
   var covered = r.FromStock + r.FromFoundry + r.Waiting + r.Deferred;
-  if (done && covered >= r.Need) { MeetCriterion(CriterionOf(r.Job!, "plan"), $"{r.FromStock} from stock, {r.FromFoundry} from the foundry, {r.Waiting} waited for. {why}"); }
+  if (done && covered >= r.Need) { r.Job!.CriterionKeyed("plan").Meet($"{r.FromStock} from stock, {r.FromFoundry} from the foundry, {r.Waiting} waited for. {why}"); }
   else { Processes.Problem($"{r.Name} has no plan that covers its {r.Need}: {why}"); }
 }
 
@@ -483,7 +483,7 @@ public void KeepRevisedPlan(Guid region, bool done, string why) {
   var covered = r.FromStock + r.FromFoundry + r.Waiting + r.Deferred;
   if (done && covered >= r.Need) {
     r.NeedsReplan = false;
-    MeetCriterion(CriterionOf(r.Job!, "plan"), $"{r.FromStock} from stock, {r.Deferred} moved to June. {why}");
+    r.Job!.CriterionKeyed("plan").Meet($"{r.FromStock} from stock, {r.Deferred} moved to June. {why}");
   } else { Processes.Problem($"{r.Name} still has no plan that covers its {r.Need}: {why}"); }
 }
 
@@ -502,7 +502,7 @@ public HumanRequest PutThePlan(Disruption d) {
 }
 
 public void PlanApproved(Disruption d, HumanRequest ask) {
-  MeetCriterion(CriterionOf(d.Job, "plan"), "Approved by " + d.Director.DisplayName + ".", ask.Id, "HumanRequest");
+  d.Job.CriterionKeyed("plan").Meet("Approved by " + d.Director.DisplayName + ".", ask.Id, "HumanRequest");
 }
 
 public void BeginReplan(Disruption d) {
@@ -525,7 +525,7 @@ public HumanRequest AskWhoGivesWay(Disruption d) {
 public void CloseTheResponse(Disruption d) {
   var job = Assignment.Single(a => a.Id == d.Job.Id);
   var excepted = job.Criteria.Count(c => c.State == CriterionState.Excepted);
-  CompleteAssignment(job, "Every region's commitments are fulfilled or resolved.",
+  job.Complete("Every region's commitments are fulfilled or resolved.",
                      limitations: excepted == 0 ? "" : excepted.ToString() + " region was resolved by agreement, not fulfilled.");
 }
 
@@ -535,12 +535,12 @@ public void CloseTheResponse(Disruption d) {
 public Disruption ReportDisruption(string title, string report, string stockKey, string stockTitle, int onHand) {
   var mine = Security.CurrentUserId;
   var director = Person.Single(p => p.Id == mine);
-  var job = OpenAssignment(new NewAssignment {
+  var job = Assignment.Open(new NewAssignment {
     Title = title, Goal = "Every customer commitment the disruption put at risk is fulfilled or resolved.",
     Owner = director, Assignees = [Agents.Of<ResponseCoordinator>().Actor, Agents.Of<StockAnalyst>().Actor, Agents.Of<ImpactAnalyst>().Actor],
     Budget = 0.20m, Process = "disruption-response", ProcessVersion = "1",
   });
-  AddCriterion(job, "The recovery plan is approved", key: "plan");
+  AssignmentCriterion.Declare(job, "The recovery plan is approved", key: "plan");
   AddItem(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The first report", Content = report, Source = new ItemSource { From = director.DisplayName } });
   var stock = SharedPool.Open(new SharedPool.NewPool { Key = stockKey, Title = stockTitle, Unit = "housings", Available = onHand });
   var d = new Disruption { Title = title, Report = report, Director = director, Job = job, Stock = stock };
@@ -563,8 +563,8 @@ public void RegionShipped(SalesRegion region, string report) {
   if (held != null) { held!.Use(report); }
   var evidence = AddItem(job, new NewItem { Kind = ItemKind.Evidence, Key = "shipped", Title = region.Name + ": shipped", Content = report,
                                             Source = new ItemSource { From = Session.CurrentUser!.DisplayName } });
-  MeetWith(CriterionOf(job, "fulfilled"), evidence, "Reported by " + Session.CurrentUser!.DisplayName);
-  CompleteAssignment(job, report);
+  MeetWith(job.CriterionKeyed("fulfilled"), evidence, "Reported by " + Session.CurrentUser!.DisplayName);
+  job.Complete(report);
   region.Settled = true;
   UnitOfWork.Commit();
   DisruptionResponse.RaiseRegionSettled(region.Disruption);
@@ -572,7 +572,7 @@ public void RegionShipped(SalesRegion region, string report) {
 
 /// A region's work is no longer needed: its job is called off — and with it everything it held or waited for.
 public void CallOffRegion(SalesRegion region, string why) {
-  CancelAssignment(region.Job!, why);
+  region.Job!.Cancel(why);
   region.Settled = true;
   region.Waiting = 0;
   UnitOfWork.Commit();
@@ -581,7 +581,7 @@ public void CallOffRegion(SalesRegion region, string why) {
 /// The director accepts, in writing, that a region's commitments were resolved and not fulfilled.
 public void ResolvedByAgreement(SalesRegion region, string why) {
   var root = region.Disruption.Job;
-  AcceptException(root.Criteria.Single(c => c.Text.StartsWith(region.Name + ":")), why);
+  root.Criteria.Single(c => c.Text.StartsWith(region.Name + ":")).AcceptException(why);
   UnitOfWork.Commit();
   DisruptionResponse.RaiseRegionSettled(region.Disruption);
 }
@@ -603,7 +603,7 @@ public void StockCounted(Disruption d, int onHand, string why) { d.Stock.Correct
   if (region == null) { return; }
   region!.FromStock = (int)e.To;
   region!.NeedsReplan = true;
-  ReopenCriterion(CriterionOf(region!.Job!, "plan"), $"Its share of {e.Allocation.Pool.Title} was cut from {e.Allocation.Pool.InUnits(e.From)} to {e.Allocation.Pool.InUnits(e.To)}: {e.Why}");
+  region!.Job!.CriterionKeyed("plan").Reopen($"Its share of {e.Allocation.Pool.Title} was cut from {e.Allocation.Pool.InUnits(e.From)} to {e.Allocation.Pool.InUnits(e.To)}: {e.Why}");
 }
 
 /// A region that waited is served.

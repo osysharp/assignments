@@ -3,7 +3,7 @@
 What several assignments compete for — and who holds how much of it.
 
 ```osy
-use Osysharp.Assignments@2;
+use Osysharp.Assignments@3;
 use Osysharp.Assignments.Allocations@2;
 
 policy KeepsSharedPools      => IsOperations;                  // says what there is; decides who gives way
@@ -114,7 +114,7 @@ void a_claim_is_held_and_one_that_does_not_fit_is_refused_saying_who_holds_the_r
     Assert.Equal(80, Stock().Held);
     Assert.Equal(40, Stock().Left());
     // It is said on the job, where whoever follows the job reads it.
-    Assert.True(ActivityOf(JobBy(jobs[0]), 20).Any(l => l.Said == "Holds 80 housings of Housings in the Malmö warehouse: Nordic orders due this month"));
+    Assert.True(JobBy(jobs[0]).RecentActivity(20).Any(l => l.Said == "Holds 80 housings of Housings in the Malmö warehouse: Nordic orders due this month"));
   }
   runas (Clara) {
     var refused = Assert.Throws<SharedPool.NotEnoughLeft>(() => Stock().Claim(JobBy(jobs[1]), 60, "DACH orders due this month", key: "stock"));
@@ -172,7 +172,7 @@ void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   runas (Deniz) { Stock().AskFor(JobBy(jobs[2]), 30, "UK orders due this month", key: "stock"); }
 
   // The Nordic job is called off: what it held goes back, and both who waited are served, in turn.
-  runas (Bram) { CancelAssignment(JobBy(jobs[0]), "The Nordic customers took another pump."); }
+  runas (Bram) { JobBy(jobs[0]).Cancel("The Nordic customers took another pump."); }
   Background.Settle();
   runas (Astrid) {
     Assert.Equal(AllocationState.Released, ClaimOf(jobs[0]).State);
@@ -183,7 +183,7 @@ void a_job_that_is_closed_holds_nothing_and_whoever_waited_is_served() {
   }
   // A job that was waiting and is called off waits no more, and a closed job claims nothing.
   runas (Deniz) {
-    CancelAssignment(JobBy(jobs[2]), "The UK customers agreed to wait.");
+    JobBy(jobs[2]).Cancel("The UK customers agreed to wait.");
     Assert.Throws<AssignmentClosed>(() => Stock().Claim(JobBy(jobs[2]), 5, "More", key: "late"));
   }
   Background.Settle();

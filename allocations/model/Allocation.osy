@@ -49,8 +49,8 @@ public entity Allocation {
   public string WaitingWorkKey() { return "allocation-" + this.Id.ToString(); }
 
   private void EndWaitingWork(string why) {
-    var work = WorkOf(this.Assignment, this.WaitingWorkKey());
-    if (work != null && work!.State == WorkState.Open) { CloseWork(work!, WorkState.Cancelled, why); }
+    var work = this.Assignment.WorkKeyed(this.WaitingWorkKey());
+    if (work != null && work!.State == WorkState.Open) { work!.Close(WorkState.Cancelled, why); }
   }
 
   /// ⭐ GIVE A CLAIM BACK. What was held is free again, and whoever waits is served. A claim that was still waiting is
@@ -80,7 +80,7 @@ public entity Allocation {
     this.Note = why;
     pool.SettleOverdraft();
     if (tell && this.Assignment.State == AssignmentState.Open) {
-      NoteActivity(this.Assignment, ActivityKind.Note, $"Gave back {pool.InUnits(this.Amount)} of {pool.Title}: {why}");
+      this.Assignment.NoteActivity(ActivityKind.Note, $"Gave back {pool.InUnits(this.Amount)} of {pool.Title}: {why}");
     }
     Raise(new AllocationReleased { Allocation = this, Why = why });
   }
@@ -98,7 +98,7 @@ public entity Allocation {
     this.State = AllocationState.Used;
     this.EndedAt = DateTime.UtcNow;
     this.Note = what.Trim();
-    NoteActivity(this.Assignment, ActivityKind.Note, $"Used {pool.InUnits(this.Amount)} of {pool.Title}" + (this.Note == "" ? "." : ": " + this.Note));
+    this.Assignment.NoteActivity(ActivityKind.Note, $"Used {pool.InUnits(this.Amount)} of {pool.Title}" + (this.Note == "" ? "." : ": " + this.Note));
   }
 
   /// ⭐ DECIDE WHO GIVES WAY: an assignment's claim is cut to `to` (0 takes all of it away). The assignment is told,
@@ -117,7 +117,7 @@ public entity Allocation {
     if (to == 0) { this.State = AllocationState.Cut; this.EndedAt = DateTime.UtcNow; this.InQuestion = false; }
     pool.SettleOverdraft();
     if (this.Assignment.State == AssignmentState.Open) {
-      NoteActivity(this.Assignment, ActivityKind.Note, $"Holds {pool.InUnits(to)} of {pool.Title}, down from {pool.InUnits(from)}: {why.Trim()}");
+      this.Assignment.NoteActivity(ActivityKind.Note, $"Holds {pool.InUnits(to)} of {pool.Title}, down from {pool.InUnits(from)}: {why.Trim()}");
     }
     Raise(new AllocationCut { Allocation = this, From = from, To = to, Why = why.Trim() });
     Raise(new PoolChanged { Pool = pool });

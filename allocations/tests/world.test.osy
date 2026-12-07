@@ -47,9 +47,9 @@ List<Guid> ThreeJobsAndAPool() {
   List<Guid> jobs = [];
   runas (Astrid) {
     SharedPool.Open(new SharedPool.NewPool { Key = "malmo-housings", Title = "Housings in the Malmö warehouse", Unit = "housings", Available = 120 });
-    jobs.Add(OpenAssignment(new NewAssignment { Title = "Nordics", Goal = "Nordic orders ship.", Criteria = ["Shipped"], Owner = Bram }).Id);
-    jobs.Add(OpenAssignment(new NewAssignment { Title = "DACH", Goal = "DACH orders ship.", Criteria = ["Shipped"], Owner = Clara }).Id);
-    jobs.Add(OpenAssignment(new NewAssignment { Title = "UK", Goal = "UK orders ship.", Criteria = ["Shipped"], Owner = Deniz }).Id);
+    jobs.Add(Assignment.Open(new NewAssignment { Title = "Nordics", Goal = "Nordic orders ship.", Criteria = ["Shipped"], Owner = Bram }).Id);
+    jobs.Add(Assignment.Open(new NewAssignment { Title = "DACH", Goal = "DACH orders ship.", Criteria = ["Shipped"], Owner = Clara }).Id);
+    jobs.Add(Assignment.Open(new NewAssignment { Title = "UK", Goal = "UK orders ship.", Criteria = ["Shipped"], Owner = Deniz }).Id);
     UnitOfWork.Commit();
   }
   return jobs;
