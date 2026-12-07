@@ -1,0 +1,55 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+/// ⭐ SOMEBODY ON AN ASSIGNMENT — a person, or an agent's own account. Being on it is what lets them read it; `Acts`
+/// is what lets them change it.
+///
+/// Whoever asked and whoever owns it are on it from the start. Whoever is on an assignment is on everything opened
+/// under it, as `Above`. Made and removed only by this package's own functions.
+[Unique(Assignment, Person)]
+public entity AssignmentParticipant {
+  [Required, Immutable, Index] Assignment Assignment;
+  [Required, Immutable, Index, Classification(Personal.Identity)] Principal Person;
+  ParticipantRole Role = ParticipantRole.Contributor;
+  /// Whether they may change the assignment: every role but `Observer` and `Above`.
+  bool Acts = true;
+  [Immutable] DateTime Since = DateTime.UtcNow;
+
+  security {
+    allow read when IsAuthenticated where Person == user
+      || AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user);
+    allow read when OverseesAssignments || ErasesAssignments;
+    allow create, update, delete when IsAuthenticated;
+    deny create except via Seat;
+    deny update Role, Acts except via Seat;
+    deny delete except via Dismiss, Assignment.TakePersonOff;
+  }
+
+  /// Take somebody off an assignment. Whoever asked and whoever owns it stay on it.
+  [Server, Authorize(IsAuthenticated)]
+  public static void Dismiss(Osysharp.Assignments.Assignment a, Principal person) {
+    a.RequireInCharge("take somebody off it");
+    var seat = a.Participants.FirstOrDefault(p => p.Person == person);
+    if (seat == null) { return; }
+    if (seat.Role == ParticipantRole.Requester || seat.Role == ParticipantRole.Owner) {
+      throw new ValidationException($"{AssignmentWords.NameOf(person)} is its {AssignmentWords.Role(seat.Role)}, and stays on it.");
+    }
+    seat.Delete();
+    a.RecordActivity(new ActivityNote { Kind = ActivityKind.ParticipantRemoved, Said = $"{AssignmentWords.NameOf(person)} is no longer on it." });
+  }
+
+  /// Put `person` on `a` as `role` — or raise what they already are to it. Whoever asked stays the requester, and an
+  /// owner stays the owner unless they step down.
+  [Server, Authorize(IsAuthenticated)]
+  internal static void Seat(Osysharp.Assignments.Assignment a, Principal person, ParticipantRole role, bool stepDown = false) {
+    var acts = role != ParticipantRole.Observer && role != ParticipantRole.Above;
+    var seat = AssignmentParticipant.FirstOrDefault(p => p.Assignment == a && p.Person == person);
+    if (seat == null) { new AssignmentParticipant { Assignment = a, Person = person, Role = role, Acts = acts }; return; }
+    if (seat.Role == ParticipantRole.Requester) { return; }
+    if (seat.Role == ParticipantRole.Owner && !stepDown) { return; }
+    if (role == ParticipantRole.Above) { return; }
+    seat.Role = role;
+    seat.Acts = acts;
+  }
+}

@@ -1,0 +1,5 @@
+namespace Osysharp.Assignments;
+
+/// Who may close an assignment with a criterion unmet, by accepting a written exception for it. Nobody, until the app
+/// says: `policy AcceptsAssignmentExceptions => IsManager;`.
+virtual policy AcceptsAssignmentExceptions => false;

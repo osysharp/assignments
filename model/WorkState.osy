@@ -1,0 +1,13 @@
+namespace Osysharp.Assignments;
+
+/// Where a piece of attached work stands. ⚠ Appended, never inserted.
+public enum WorkState {
+  /// It is under way, or waited for.
+  [Label("Open")] Open,
+  /// It finished, and did what it was for.
+  [Label("Done")] Done,
+  /// It ended without doing what it was for.
+  [Label("Failed")] Failed,
+  /// It was called off.
+  [Label("Cancelled")] Cancelled,
+}

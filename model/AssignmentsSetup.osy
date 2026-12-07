@@ -1,0 +1,10 @@
+namespace Osysharp.Assignments;
+
+/// How this app uses assignments — `app.Assignments = new AssignmentsSetup { StalledAfter = TimeSpan.FromDays(2) };`.
+[AppSetting("Assignments")]
+public class AssignmentsSetup {
+  /// How long an open assignment may go without meaningful progress before it is stalled, when it does not say itself.
+  public TimeSpan StalledAfter = TimeSpan.FromDays(3);
+  /// How deep assignments may be nested under one another.
+  public int MaxDepth = 6;
+}

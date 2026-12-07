@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// One line of what happened. A line that was progress is marked; the rest is activity.
+[Composable]
+internal component ActivityRow(ActivityLine l) {
+  render {
+    Row(gap: 3, py: 2, align: Align.Start, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: l.Said) {
+      Box(pt: "6px", decorative: true) { Lamp(lit: l.Progress, tone: l.Progress ? Tone.Success : Tone.Default); }
+      Stack(gap: "2px", grow: 1, minW: "0") {
+        Text(l.Said, fontSize: FontSize.Label);
+        Text(l.By + $" · {l.At:d MMM HH:mm}" + (l.Branch == "" ? "" : " · " + l.Branch) + (l.Progress ? " · progress" : ""), fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+    }
+  }
+}

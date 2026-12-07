@@ -1,0 +1,14 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// One reason an assignment is not moving.
+[Composable]
+internal component ReasonRow(string what, string why, Tone tone) {
+  render {
+    Row(gap: 2, align: Align.Start) {
+      Box(pt: "5px", decorative: true) { Lamp(tone: tone, lit: tone != Tone.Default); }
+      Text(why, fontSize: FontSize.Label, grow: 1, minW: "0");
+    }
+  }
+}

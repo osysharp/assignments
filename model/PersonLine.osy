@@ -1,0 +1,7 @@
+namespace Osysharp.Assignments;
+
+/// Somebody on the assignment.
+public class PersonLine {
+  public string Name = "";
+  public string Role = "";
+}

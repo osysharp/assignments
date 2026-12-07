@@ -1,0 +1,131 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+partial entity Assignment {
+  // A person leaves an assignment without taking it with them: taken off it, and what it says about them erased.
+
+  /// Every assignment a person is on, asked for, owns, or did something on — each once, oldest first.
+  [SuppressWarning("cost-unbounded-read")]   // one person's assignments — what taking them off reaches
+  public static List<Assignment> Involving(Principal person) {
+    List<Assignment> found = [];
+    foreach (var seat in AssignmentParticipant.Where(p => p.Person == person).ToList()) { AddOnce(found, seat.Assignment); }
+    foreach (var a in Assignment.Where(a => a.Requester == person || a.Owner == person || a.ClosedBy == person).ToList()) { AddOnce(found, a); }
+    foreach (var line in AssignmentActivity.Where(l => l.By == person).ToList()) { AddOnce(found, line.Assignment); }
+    foreach (var c in AssignmentCriterion.Where(c => c.SettledBy == person).ToList()) { AddOnce(found, c.Assignment); }
+    foreach (var w in AssignmentWork.Where(w => w.WaitingOn == person || w.OpenedBy == person).ToList()) { AddOnce(found, w.Assignment); }
+    foreach (var l in AssignmentLink.Where(l => l.By == person).ToList()) { AddOnce(found, l.From); }
+    return found.OrderBy(a => a.OpenedAt).ToList();
+  }
+
+  private static void AddOnce(List<Assignment> found, Assignment a) {
+    if (!found.Any(x => x.Id == a.Id)) { found.Add(a); }
+  }
+
+  /// ⭐ TAKE A PERSON OFF AN ASSIGNMENT: they are no longer on it, it is no longer theirs — asked by, owned by, closed
+  /// by, waited on — and every line they wrote, every criterion they settled, reads `Somebody no longer here`. Their
+  /// name and their address are replaced by `standIn` wherever the assignment's own sentences carry them ("Ines is on
+  /// it as an assignee." becomes "somebody no longer here is on it as an assignee.").
+  ///
+  /// The assignment stays, with what was asked for, its criteria and where each stands, its work, every line of its
+  /// activity and how it ended. An open assignment whose owner is taken off falls to whoever asked; one with neither is
+  /// in the hands of whoever oversees assignments.
+  [Server, Authorize(ErasesAssignments)]
+  public void TakePersonOff(Principal person, string standIn, string why) {
+    if (why.Trim() == "") { throw new ValidationException("Say why they are taken off it: that much is kept."); }
+    List<string> words = [];
+    if (person.DisplayName.Trim() != "") { words.Add(person.DisplayName.Trim()); }
+    if (person.Email.Trim() != "") { words.Add(person.Email.Trim()); }
+    var stand = standIn.Trim() == "" ? "somebody no longer here" : standIn.Trim();
+
+    foreach (var seat in AssignmentParticipant.Where(p => p.Assignment == this && p.Person == person).ToList()) { seat.Delete(); }
+    if (this.Requester == person) { this.Requester = null; }
+    if (this.Owner == person) { this.Owner = null; }
+    if (this.ClosedBy == person) { this.ClosedBy = null; }
+    this.Title = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Title, words, stand), 200);
+    this.Goal = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Goal, words, stand), 4000);
+    this.Scope = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Scope, words, stand), 4000);
+    this.Outcome = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Outcome, words, stand), 4000);
+    this.Limitations = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Limitations, words, stand), 4000);
+    this.Obligations = AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Obligations, words, stand), 4000);
+
+    foreach (var c in AssignmentCriterion.Where(c => c.Assignment == this).ToList()) {
+      if (c.SettledBy == person) { c.SettledBy = null; c.SettledByFormer = true; }
+      c.Text = AssignmentWords.Clip(AssignmentWords.Scrubbed(c.Text, words, stand), 600);
+      c.MetBy = AssignmentWords.Clip(AssignmentWords.Scrubbed(c.MetBy, words, stand), 1000);
+      c.ExceptionWhy = AssignmentWords.Clip(AssignmentWords.Scrubbed(c.ExceptionWhy, words, stand), 1000);
+    }
+    foreach (var w in AssignmentWork.Where(w => w.Assignment == this).ToList()) {
+      if (w.WaitingOn == person) { w.WaitingOn = null; }
+      if (w.OpenedBy == person) { w.OpenedBy = null; }
+      w.Title = AssignmentWords.Clip(AssignmentWords.Scrubbed(w.Title, words, stand), 300);
+      w.WaitingFor = AssignmentWords.Clip(AssignmentWords.Scrubbed(w.WaitingFor, words, stand), 300);
+      w.BlockedWhy = AssignmentWords.Clip(AssignmentWords.Scrubbed(w.BlockedWhy, words, stand), 600);
+      w.Result = AssignmentWords.Clip(AssignmentWords.Scrubbed(w.Result, words, stand), 2000);
+    }
+    foreach (var line in AssignmentActivity.Where(l => l.Assignment == this).ToList()) {
+      if (line.By == person) { line.By = null; line.ByFormer = true; }
+      line.Said = AssignmentWords.Clip(AssignmentWords.Scrubbed(line.Said, words, stand), 2000);
+    }
+    foreach (var link in AssignmentLink.Where(l => l.From == this).ToList()) {
+      if (link.By == person) { link.By = null; }
+      link.Why = AssignmentWords.Clip(AssignmentWords.Scrubbed(link.Why, words, stand), 600);
+    }
+    Raise(new AssignmentErased { Assignment = this, Why = AssignmentWords.Clip(why.Trim(), 300) });
+  }
+
+  /// ⭐ ERASE WHAT AN ASSIGNMENT SAYS about the person it is about. With `how.Words`, each of those words — their
+  /// name, their address, an order number — is replaced by `how.StandIn` in every sentence of the assignment: its
+  /// title, goal and scope, each criterion and what met it, each piece of attached work and its result, every line of
+  /// its activity, how it ended. With `how.Blank`, every sentence is replaced whole.
+  ///
+  /// What stays either way is that the work was done: when it was asked for and by whom, each criterion and whether it
+  /// was met, each piece of work and how it ended, the kind and time of every line, what it cost, and how it closed.
+  /// Refused while the assignment is open — close it first.
+  [Server, Authorize(ErasesAssignments)]
+  public void Anonymise(AssignmentScrub how) {
+    if (how.Why.Trim() == "") { throw new ValidationException("Say why it is erased: that much is kept."); }
+    if (this.State == AssignmentState.Open) {
+      throw new AssignmentRefused($"“{this.Title}” is open. Close it — complete, cancel or fail it — and then erase what it says.");
+    }
+    var stand = how.StandIn.Trim() == "" ? "somebody no longer here" : how.StandIn.Trim();
+    var blank = how.Blank;
+    var words = how.Words;
+    this.Title = blank ? "An assignment about " + stand : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Title, words, stand), 200);
+    this.Goal = blank ? "Erased." : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Goal, words, stand), 4000);
+    this.Scope = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Scope, words, stand), 4000);
+    this.Outcome = blank ? (this.Outcome == "" ? "" : "Erased.") : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Outcome, words, stand), 4000);
+    this.Limitations = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Limitations, words, stand), 4000);
+    this.Obligations = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(this.Obligations, words, stand), 4000);
+    foreach (var c in AssignmentCriterion.Where(c => c.Assignment == this).ToList()) {
+      c.Text = blank ? "An erased criterion" : AssignmentWords.Clip(AssignmentWords.Scrubbed(c.Text, words, stand), 600);
+      c.MetBy = blank ? (c.MetBy == "" ? "" : "Erased.") : AssignmentWords.Clip(AssignmentWords.Scrubbed(c.MetBy, words, stand), 1000);
+      c.ExceptionWhy = blank ? (c.ExceptionWhy == "" ? "" : "Erased.") : AssignmentWords.Clip(AssignmentWords.Scrubbed(c.ExceptionWhy, words, stand), 1000);
+    }
+    foreach (var w in AssignmentWork.Where(w => w.Assignment == this).ToList()) {
+      w.Title = blank ? "An erased piece of work" : AssignmentWords.Clip(AssignmentWords.Scrubbed(w.Title, words, stand), 300);
+      w.WaitingFor = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(w.WaitingFor, words, stand), 300);
+      w.BlockedWhy = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(w.BlockedWhy, words, stand), 600);
+      w.Result = blank ? (w.Result == "" ? "" : "Erased.") : AssignmentWords.Clip(AssignmentWords.Scrubbed(w.Result, words, stand), 2000);
+    }
+    foreach (var line in AssignmentActivity.Where(l => l.Assignment == this).ToList()) {
+      line.Said = blank ? "Erased." : AssignmentWords.Clip(AssignmentWords.Scrubbed(line.Said, words, stand), 2000);
+    }
+    foreach (var link in AssignmentLink.Where(l => l.From == this).ToList()) {
+      link.Why = blank ? "" : AssignmentWords.Clip(AssignmentWords.Scrubbed(link.Why, words, stand), 600);
+    }
+    this.AnonymisedAt = DateTime.UtcNow;
+    this.ErasedWhy = AssignmentWords.Clip(how.Why.Trim(), 300);
+    Raise(new AssignmentErased { Assignment = this, Words = true, Why = this.ErasedWhy });
+  }
+
+  /// Whether whoever is calling may erase assignments: the app itself — a process, a privacy request's own run — or a
+  /// person the app's `ErasesAssignments` policy admits. What a package built on assignments asks before it calls an
+  /// erasure of this one's as part of an erasure of its own.
+  public static bool CallerMayErase() {
+    var me = Security.CurrentUserId;
+    if (me == null) { return true; }
+    var who = Principal.FirstOrDefault(p => p.Id == me);
+    return who != null && Security.Authorize(who!, ErasesAssignments);
+  }
+}

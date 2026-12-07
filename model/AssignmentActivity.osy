@@ -1,0 +1,63 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+/// ⭐ ONE LINE OF AN ASSIGNMENT'S ACTIVITY: what happened, when, who did it — and whether it was PROGRESS.
+///
+/// Written once, by this package, and never changed or removed: an assignment that is reopened a year later still
+/// has every line.
+public entity AssignmentActivity {
+  [Required, Immutable, Index] Assignment Assignment;
+  /// Its place in the assignment's activity, from 1.
+  [Immutable] int Seq = 0;
+  /// The piece of attached work it is about, when it is about one.
+  [Immutable] AssignmentWork? Work;
+  [Immutable] ActivityKind Kind = ActivityKind.Note;
+  /// Whether it moved the assignment toward its outcome — something was established — or was only activity.
+  [Immutable] bool Progress = false;
+  /// What happened, in a sentence.
+  [Required, MaxLength(2000), Classification(Personal.Content)] string Said;
+  /// What it rests on: the id of a row — a piece of evidence, a finished piece of work, an event — and its kind.
+  [Immutable] Guid? Reference;
+  [Immutable, MaxLength(200)] string ReferenceType = "";
+  /// The parallel branch it happened on, as the app names its branches. "": the assignment as a whole.
+  [Immutable, MaxLength(80)] string Branch = "";
+  /// Who did it — a person, or an agent's own account. Nobody: the app itself — or, when `ByFormer`, somebody who
+  /// has since been taken off the assignment.
+  [Classification(Personal.Identity)] Principal? By;
+  bool ByFormer = false;
+  [Immutable, Index] DateTime At = DateTime.UtcNow;
+
+  security {
+    allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user);
+    allow read when OverseesAssignments || ErasesAssignments;
+    // Made only by `Assignment.RecordActivity`, which moves the assignment's own clocks in the same breath — so whoever may not
+    // change the assignment writes no line on it.
+    allow create when IsAuthenticated;
+    deny create except via Assignment.RecordActivity;
+    // SECURITY-INVARIANT(an-assignments-record-changes-only-by-erasure): a line is never rewritten. Every other
+    // member is immutable, and these three are written only by the kit's erasure functions, for a caller the app's
+    // `ErasesAssignments` admits — nobody by default; not whoever asked, not the owner, not whoever oversees. A grant
+    // or an `except via` widened here lets somebody rewrite what happened on an assignment. Guarded by
+    // tests/erasure.test.osy `only_whoever_the_app_names_erases_and_only_through_the_kit`.
+    allow update when ErasesAssignments;
+    deny update Said except via Assignment.TakePersonOff, Assignment.Anonymise, EraseWords;
+    deny update By, ByFormer except via Assignment.TakePersonOff;
+    deny delete;
+  }
+
+  /// ⭐ ERASE WORDS FROM AN ASSIGNMENT'S ACTIVITY: each of `words` is replaced by `standIn` in every line — the title
+  /// of an item of its repository that was itself erased, a name. Unlike `Assignment.Anonymise` it works on an open
+  /// assignment and touches nothing but the activity's sentences. Answers how many lines changed.
+  [Server, Authorize(ErasesAssignments)]
+  public static int EraseWords(Osysharp.Assignments.Assignment a, List<string> words, string standIn, string why) {
+    if (why.Trim() == "") { throw new ValidationException("Say why they are erased: that much is kept."); }
+    var stand = standIn.Trim() == "" ? "something that was erased" : standIn.Trim();
+    var changed = 0;
+    foreach (var line in AssignmentActivity.Where(l => l.Assignment == a).ToList()) {
+      var said = AssignmentWords.Clip(AssignmentWords.Scrubbed(line.Said, words, stand), 2000);
+      if (said != line.Said) { line.Said = said; changed = changed + 1; }
+    }
+    return changed;
+  }
+}

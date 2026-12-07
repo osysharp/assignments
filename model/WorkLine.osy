@@ -1,0 +1,14 @@
+namespace Osysharp.Assignments;
+
+/// One piece of attached work as a page shows it.
+public class WorkLine {
+  public Guid Id;
+  public string Title = "";
+  public string Kind = "";
+  public WorkState State = WorkState.Open;
+  public bool Blocked = false;
+  public bool Overdue = false;
+  /// Where it stands, in a few words — "Waiting on Carl Lind · wanted by 5 May", "Done: valve replaced".
+  public string Standing = "";
+  public string Cost = "";
+}

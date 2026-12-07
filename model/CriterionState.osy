@@ -1,0 +1,13 @@
+namespace Osysharp.Assignments;
+
+// What done means: the criteria an assignment declares, each met with what met it — and the only ways it closes.
+
+/// Where one criterion stands. ⚠ Appended, never inserted: an enum is stored by position.
+public enum CriterionState {
+  /// Not established yet.
+  [Label("Unmet")] Unmet,
+  /// Established — `MetBy` says by what.
+  [Label("Met")] Met,
+  /// Not met, and somebody the app trusts with that accepted it in writing — `ExceptionWhy` says why.
+  [Label("Excepted")] Excepted,
+}

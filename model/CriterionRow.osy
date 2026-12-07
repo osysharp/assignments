@@ -1,0 +1,24 @@
+namespace Osysharp.Assignments;
+
+/// One criterion: whether it has been established, and by what.
+[Composable]
+internal component CriterionRow(CriterionLine c) {
+  render {
+    Row(gap: 3, py: 2, align: Align.Start, borderBW: 1, border: Colors.Border, role: UiRole.ListItem,
+        label: c.Text + (c.State == CriterionState.Met ? ", met" : c.State == CriterionState.Excepted ? ", excepted" : ", not met")) {
+      Box(pt: "3px", decorative: true) {
+        if (c.State == CriterionState.Met) { Icon(Icons.Check, size: 16, color: Colors.Success); }
+        else if (c.State == CriterionState.Excepted) { Icon(Icons.Warning, size: 16, color: Colors.Warning); }
+        else { Box(w: "14px", h: "14px", rounded: Radius.Pill, borderW: 2, border: Colors.Border) { } }
+      }
+      Stack(gap: "2px", grow: 1, minW: "0") {
+        Text(c.Text, color: c.State == CriterionState.Unmet ? Colors.OnSurface : Colors.TextSecondary);
+        if (c.Said != "") { Text(c.Said, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+        if (c.State == CriterionState.Unmet && c.BoundTo != "") {
+          Text("Met when “" + c.BoundTo + "” completes", fontSize: FontSize.Caption, color: Colors.TextMuted);
+        }
+        if (c.Settled != "") { Text(c.Settled, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// One piece of attached work.
+[Composable]
+internal component WorkRow(WorkLine w) {
+  render {
+    Stack(gap: "2px", py: 2, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: w.Title) {
+      Row(gap: 2, align: Align.Center) {
+        Text(w.Title, fontSize: FontSize.Label, fontWeight: FontWeight.Medium, grow: 1, minW: "0");
+        if (w.Cost != "") { Text(w.Cost, fontSize: FontSize.Caption, fontFamily: Font.Mono, color: Colors.TextMuted, whiteSpace: WhiteSpace.Nowrap); }
+      }
+      Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+        if (w.Kind != "Other") { Text(w.Kind, fontSize: FontSize.Caption, color: Colors.TextMuted, whiteSpace: WhiteSpace.Nowrap); }
+        Text(w.Standing, fontSize: FontSize.Caption, grow: 1, minW: "0",
+             color: w.Blocked || w.Overdue || w.State == WorkState.Failed ? Colors.Danger : (w.State == WorkState.Done ? Colors.Success : Colors.TextSecondary));
+      }
+    }
+  }
+}

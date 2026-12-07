@@ -1,0 +1,26 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// The assignments it has to do with: the one it was opened under, the ones under it, what it depends on. Draws
+/// nothing when there are none. `open` makes each a link.
+[Composable]
+public component AssignmentLinks(AssignmentSheet sheet, Func<Guid, string>? open = null) {
+  render {
+    if (sheet.Links.Count > 0) {
+      Stack(gap: 2, label: "Linked assignments") {
+        SectionLabel("Linked");
+        Stack(gap: 0, role: UiRole.List, label: "Linked") {
+          foreach (var l in sheet.Links) {
+            Row(gap: 2, py: 2, align: Align.Center, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: l.How + " " + l.Title) {
+              Text(l.How, fontSize: FontSize.Caption, color: Colors.TextMuted, whiteSpace: WhiteSpace.Nowrap);
+              if (open != null) { Link(href: open(l.Id), grow: 1, minW: "0") { Text(l.Title, fontSize: FontSize.Label); } }
+              else { Text(l.Title, fontSize: FontSize.Label, grow: 1, minW: "0"); }
+              Badge(l.State, tone: l.Open ? Tone.Default : Tone.Ghost);
+            }
+          }
+        }
+      }
+    }
+  }
+}

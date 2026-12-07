@@ -1,0 +1,14 @@
+namespace Osysharp.Assignments;
+
+/// How what an assignment says is erased.
+public class AssignmentScrub {
+  /// The words that say who it is about — a name, an address, an order number. Each is replaced by `StandIn`
+  /// wherever it stands in the assignment's text, whatever its capitals.
+  public List<string> Words = [];
+  /// What stands in their place — "a former customer".
+  public string StandIn = "somebody no longer here";
+  /// Replace every sentence whole instead: nothing anybody wrote is left, only that it was written.
+  public bool Blank = false;
+  /// Why — kept with the assignment.
+  public string Why = "";
+}

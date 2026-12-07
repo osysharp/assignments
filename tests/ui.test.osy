@@ -13,19 +13,19 @@ Guid AJobThatIsStuck() {
   runas (Dana) { id = OpenRepair(Machine.Single(m => m.Serial == "P-200"), Tariq, new DateTime(2026, 5, 8, 17, 0, 0)).Id; }
   runas (Tariq) {
     var a = JobBy(id);
-    MeetCriterion(Criterion(a, 1), "A worn pilot valve, seen on the pressure log", evidence: Evidence(), evidenceType: "ServiceLog");
-    RecordDone(a, "part-quote", "Ask the supplier for a price", "480 EUR, in stock");
-    var visit = AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "Fit the new valve on site", WaitingOn = Tariq });
-    BlockWork(visit, "The site is closed until the safety inspection is done.");
-    CountWorkCost(AttachWork(a, new WorkAttachment { Kind = WorkKind.AgentTask, Key = "logs", Title = "Read the pressure logs" }), 4200);
-    CloseWork(WorkOf(a, "logs")!, WorkState.Done, "The fault follows a cold start.");
+    Criterion(a, 1).Meet("A worn pilot valve, seen on the pressure log", evidence: Evidence(), evidenceType: "ServiceLog");
+    a.RecordDone("part-quote", "Ask the supplier for a price", "480 EUR, in stock");
+    var visit = AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "Fit the new valve on site", WaitingOn = Tariq });
+    visit.Block("The site is closed until the safety inspection is done.");
+    AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.AgentTask, Key = "logs", Title = "Read the pressure logs" }).CountCost(4200);
+    a.WorkKeyed("logs")!.Close(WorkState.Done, "The fault follows a cold start.");
   }
   runas (Dana) {
     AskForApproval(JobBy(id), Carl, 480m, new DateTime(2026, 5, 5, 9, 0, 0));
-    SetAssignmentBudget(JobBy(id), 0.02m);
+    JobBy(id).SetBudget(0.02m);
   }
   TestClock.Set(new DateTime(2026, 5, 7, 14, 30, 0));
-  runas (Tariq) { NoteActivity(JobBy(id), ActivityKind.Reminder, "Reminded Carl Lind that his answer is wanted."); }
+  runas (Tariq) { JobBy(id).NoteActivity(ActivityKind.Reminder, "Reminded Carl Lind that his answer is wanted."); }
   return id;
 }
 
@@ -75,9 +75,9 @@ void an_assignment_is_completed_from_its_page_and_opened_again_by_whoever_is_in_
   runas (Dana) { id = OpenRepair(Machine.Single(m => m.Serial == "P-200"), Tariq).Id; }
   runas (Tariq) {
     var a = JobBy(id);
-    MeetCriterion(Criterion(a, 1), "A worn pilot valve");
-    MeetCriterion(Criterion(a, 2), "Approved by phone, noted by the desk");
-    MeetCriterion(Criterion(a, 3), "Eight hours on 14 May with no fault");
+    Criterion(a, 1).Meet("A worn pilot valve");
+    Criterion(a, 2).Meet("Approved by phone, noted by the desk");
+    Criterion(a, 3).Meet("Eight hours on 14 May with no fault");
   }
 
   Ui.Viewport(1440, 900);

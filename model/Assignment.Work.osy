@@ -1,0 +1,112 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+using Osysharp.Llm;
+
+partial entity Assignment {
+  // What is attached to it and linked to it, what was done once for it, and what it has cost.
+
+  /// The scope an assignment's model calls are charged to — `assignment:8f1c…`. A budget set on it (`SetBudget`
+  /// with the scope `assignment`) counts every call that names it.
+  public string ModelScope() { return "assignment:" + this.Id.ToString(); }
+
+  /// ⭐ A MODEL CALL CHARGED TO AN ASSIGNMENT, and held to what is left of its budget: room is reserved before the
+  /// call leaves, and a call that does not fit is refused with nothing sent.
+  ///
+  ///     var summary = await Llm.Complete(prompt, a.ModelCall("status summary"));
+  public LlmCall ModelCall(string purpose = "") {
+    var cost = this.Cost();
+    var scope = this.ModelScope();
+    // What its own calls may still spend: the budget, less what its work and the assignments under it have used.
+    // (Work that was charged here as it spent is already in what this scope has counted, so it is not taken off twice.)
+    var room = this.BudgetMicros == 0 ? Uncapped() : Math.Max(0, this.BudgetMicros - (cost.WorkMicros - this.ChargedWork()) - cost.ChildrenMicros);
+    return new LlmCall {
+      Scopes = [scope], Purpose = purpose,
+      Limits = [new LlmLimit { Scope = scope, Window = LlmBudgetWindow.Total, LimitMicros = room }],
+    };
+  }
+
+  /// A model's answer to one prompt, charged to this assignment and held to its budget — the plain call for a
+  /// summary, a draft, a classification. It answers a task, as any model call does.
+  ///
+  ///     var summary = await a.Ask("Summarise where this stands: " + notes, "status summary");
+  public async Task<string> Ask(string prompt, string purpose = "") {
+    var result = await Llm.Complete(prompt, this.ModelCall(purpose));
+    return result.Text();
+  }
+
+  /// ⭐ WHAT AN ASSIGNMENT HAS COST: its own calls, the work attached to it, and the assignments opened under it.
+  public AssignmentCost Cost() {
+    var cost = new AssignmentCost { BudgetMicros = this.BudgetMicros };
+    // Summed from each piece of work's own figure — nothing is kept on the assignment for two pieces of work that
+    // report at the same moment to write over.
+    cost.WorkMicros = AssignmentWork.Where(w => w.Assignment == this).Sum(w => w.CostMicros);
+    // What the model kit counted against the assignment's limit, asked of the kit (its count is not the caller's to
+    // read) and summed where it is stored, so a call settled a moment ago in a unit of work of its own is counted.
+    var charged = (long)Math.Round(SpentAgainst(this.ModelScope()) * 1000000m);
+    // Work whose calls named this scope as they were made is in that figure already: its share is the work's, the
+    // rest is the assignment's own — which, while such work is still running, includes what it has spent so far.
+    cost.OwnMicros = Math.Max(0, charged - this.ChargedWork());
+    foreach (var child in this.Children.ToList()) { cost.ChildrenMicros = cost.ChildrenMicros + child.Cost().TotalMicros; }
+    return cost;
+  }
+
+  /// What the work attached to this assignment has reported of the spend that was charged to it as it happened.
+  private long ChargedWork() {
+    return AssignmentWork.Where(w => w.Assignment == this && w.ChargedAsSpent).Sum(w => w.CostMicros);
+  }
+
+  /// Refuse (`AssignmentBudgetSpent`) when the assignment's budget is used up — what starts work on its account asks
+  /// first.
+  public void RequireRoom() {
+    var cost = this.Cost();
+    if (cost.Spent) {
+      throw new AssignmentBudgetSpent($"“{this.Title}” has spent its budget (${Dollars(cost.TotalMicros)} of ${Dollars(cost.BudgetMicros)}). Nothing more is started on its account.");
+    }
+  }
+
+  /// An assignment with no budget is counted and not limited: its calls carry a limit nothing reaches.
+  private static long Uncapped() { return 1000000000000000; }
+
+  /// The assignments this one depends on.
+  internal List<Assignment> Dependencies() {
+    return AssignmentLink.Where(l => l.From == this && l.Kind == LinkKind.DependsOn).ToList().Select(l => l.To).ToList();
+  }
+
+  /// Whether this assignment depends on `on`, directly or through others.
+  internal bool DependsOnDeep(Assignment on, int depth) {
+    if (depth > 20) { return false; }
+    foreach (var next in this.Dependencies()) {
+      if (next == on || next.DependsOnDeep(on, depth + 1)) { return true; }
+    }
+    return false;
+  }
+
+  /// The piece of work attached to this assignment under `key`, or null.
+  public AssignmentWork? WorkKeyed(string key) {
+    return AssignmentWork.FirstOrDefault(w => w.Assignment == this && w.Key == key);
+  }
+
+  // ── done once ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// ⭐ WHAT WAS ALREADY DONE for an assignment under `key`, or null when it has not been — ask before doing something
+  /// that must not happen twice, and record it in the same unit of work as the doing:
+  ///
+  ///     var done = a.DoneFor("refund:" + order.Id);
+  ///     if (done != null) { return done.Result; }            // a run that is repeated finds it, and does not refund again
+  ///     order.Refunded = true;
+  ///     a.RecordDone("refund:" + order.Id, "Refund order " + order.Number, "Refunded 42.00 EUR");
+  public AssignmentWork? DoneFor(string key) {
+    var work = this.WorkKeyed(key);
+    return work != null && work!.Kind == WorkKind.Action && work!.State == WorkState.Done ? work : null;
+  }
+
+  /// Record that something was done for an assignment, once, under `key` — the other half of `Assignment.DoneFor`.
+  [Server, Authorize(IsAuthenticated)]
+  public AssignmentWork RecordDone(string key, string title, string result, Guid? subject = null, string subjectType = "") {
+    if (key.Trim() == "") { throw new ValidationException("What is done once is found by its key."); }
+    var work = AssignmentWork.Attach(this, new WorkAttachment { Kind = WorkKind.Action, Key = key, Title = title, Subject = subject, SubjectType = subjectType });
+    work.Close(WorkState.Done, result);
+    return work;
+  }
+}

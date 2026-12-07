@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+/// What a piece of work is attached with.
+public class WorkAttachment {
+  public WorkKind Kind = WorkKind.Other;
+  public string Title = "";
+  /// What it is found by: attach again with the same key and the piece of work already there is answered.
+  public string Key = "";
+  public Guid? Subject;
+  public string SubjectType = "";
+  public string Branch = "";
+  public Principal? WaitingOn;
+  public string WaitingFor = "";
+  public DateTime? DueAt;
+}

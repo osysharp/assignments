@@ -1,0 +1,60 @@
+# Osysharp.Assignments — changes
+
+## 3.0.0
+- Grouped into classes (`osy restructure`). Calls move:
+  - `AcceptException(criterion, …)` → `criterion.AcceptException(…)`
+  - `ActivityOf(a, …)` → `a.RecentActivity(…)`
+  - `AddCriterion(…)` → `AssignmentCriterion.Declare(…)`
+  - `AddParticipant(a, …)` → `a.Involve(…)`
+  - `AnonymiseAssignment(a, …)` → `a.Anonymise(…)`
+  - `AssignmentScope(a)` → `a.ModelScope()`
+  - `AssignmentsNeedingAttention()` → `Assignment.NeedingAttention()`
+  - `AssignmentsOf(…)` → `Assignment.Involving(…)`
+  - `AttachWork(…)` → `AssignmentWork.Attach(…)`
+  - `BlockWork(work, …)` → `work.Block(…)`
+  - `BranchesOf(a)` → `a.Branches()`
+  - `CancelAssignment(a, …)` → `a.Cancel(…)`
+  - `ChargedTo(a, …)` → `a.ModelCall(…)`
+  - `Assignments.Complete(a, …)` → `a.Ask(…)`: the class `Assignments` is gone; `a.Complete(…)` closes an assignment.
+  - `Clip(…)` → `AssignmentWords.Clip(…)`
+  - `CloseWork(work, …)` → `work.Close(…)`
+  - `CompleteAssignment(a, …)` → `a.Complete(…)`
+  - `CompletionOf(a)` → `a.CanComplete()`
+  - `ConditionsOf(a)` → `a.Conditions()`
+  - `CostOf(a)` → `a.Cost()`
+  - `CountWorkCost(work, …)` → `work.CountCost(…)`
+  - `CriterionOf(a, …)` → `a.CriterionKeyed(…)`
+  - `DoneFor(a, …)` → `a.DoneFor(…)`
+  - `EraseWordsFromActivity(…)` → `AssignmentActivity.EraseWords(…)`
+  - `FailAssignment(a, …)` → `a.Fail(…)`
+  - `FormerPersonWords()` → `AssignmentWords.FormerPerson()`
+  - `InChargeOf(a)` → `a.CallerIsInCharge()`
+  - `LinkAssignments(…)` → `AssignmentLink.Link(…)`
+  - `MayEraseAssignments()` → `Assignment.CallerMayErase()`
+  - `MeetCriterion(criterion, …)` → `criterion.Meet(…)`
+  - `MoveAssignmentDeadline(a, …)` → `a.MoveDeadline(…)`
+  - `NameOf(…)` → `AssignmentWords.NameOf(…)`
+  - `NoteActivity(a, …)` → `a.NoteActivity(…)`
+  - `NoteProgress(a, …)` → `a.NoteProgress(…)`
+  - `NoteWorkActivity(work, …)` → `work.NoteActivity(…)`
+  - `OpenAssignment(…)` → `Assignment.Open(…)`
+  - `ProgressWork(work, …)` → `work.NoteProgress(…)`
+  - `RecordDone(a, …)` → `a.RecordDone(…)`
+  - `RemoveParticipant(…)` → `AssignmentParticipant.Dismiss(…)`
+  - `ReopenAssignment(a, …)` → `a.Reopen(…)`
+  - `ReopenCriterion(criterion, …)` → `criterion.Reopen(…)`
+  - `RequireRoomIn(a)` → `a.RequireRoom()`
+  - `SetAssignmentBudget(a, …)` → `a.SetBudget(…)`
+  - `SetAssignmentOwner(a, …)` → `a.SetOwner(…)`
+  - `SetStalledAfter(a, …)` → `a.SetStalledAfter(…)`
+  - `SheetOf(…)` → `AssignmentSheet.Load(…)`
+  - `TakePersonOffAssignment(a, …)` → `a.TakePersonOff(…)`
+  - `UnblockWork(work, …)` → `work.Unblock(…)`
+  - `UnlinkAssignments(…)` → `AssignmentLink.Unlink(…)`
+  - `UpdateWork(work, …)` → `work.Change(…)`
+  - `WhyNotMoving(a)` → `a.WhyNotMoving()`
+  - `WorkOf(a, …)` → `a.WorkKeyed(…)`
+- No longer public, so a project cannot call them: `AddOnce(…)`, `AssignmentMicros(…)`, `Byline(…)`, `ChargedWorkOf(…)`, `ConditionsAt(…)`, `DependenciesOf(…)`, `DependsOnDeep(…)`, `IOversee()`, `KindWords(…)`, `LinkTo(…)`, `Me()`, `ReplacedAnyCase(…)`, `RequireInCharge(…)`, `RequireOpen(…)`, `RequireOpenWork(…)`, `RoleWords(…)`, `Scrubbed(…)`, `SeatBelow(…)`, `SpanWords(…)`, `StalledAfterOf(…)`, `StateTone(…)`, `StateWords(…)`, `Uncapped()`, `WhenWords(…)`. They are the package's own now.
+- Removed: `DependentsOf(…)` (list what depends on an assignment with `AssignmentLink.Where(l => l.To == a && l.Kind == LinkKind.DependsOn)`).
+- Published tools, actions and actors keep their names: what calls them by name is unchanged.
+- A project moves when it bumps the kit: `use Osysharp.Assignments@3;`, then the calls above.

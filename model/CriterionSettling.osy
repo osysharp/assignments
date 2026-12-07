@@ -1,0 +1,11 @@
+namespace Osysharp.Assignments;
+
+/// How a criterion is settled.
+public class CriterionSettling {
+  public CriterionState State = CriterionState.Met;
+  public string MetBy = "";
+  public Guid? Evidence;
+  public string EvidenceType = "";
+  /// Why it is excepted, or why it is back in question.
+  public string Why = "";
+}

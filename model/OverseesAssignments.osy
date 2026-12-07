@@ -1,0 +1,5 @@
+namespace Osysharp.Assignments;
+
+/// Who reads and acts on EVERY assignment, whoever asked for it: a coordinator, a team lead. Nobody, until the app
+/// says: `policy OverseesAssignments => IsLead;`.
+virtual policy OverseesAssignments => false;

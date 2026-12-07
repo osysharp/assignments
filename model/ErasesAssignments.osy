@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+// Taking a person off an assignment, and erasing what an assignment said. What was asked for, when, how it stood
+// and how it ended stay; whose it was and the words that say who it was about do not.
+
+/// Who may take a person off assignments and erase what an assignment says. Nobody, until the app says:
+/// `policy ErasesAssignments => IsRecordsOfficer;`. A privacy request's own run needs nobody: it erases as the app
+/// itself.
+virtual policy ErasesAssignments => false;

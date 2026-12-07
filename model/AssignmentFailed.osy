@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+/// An assignment could not be done.
+[Event("Assignment failed")]
+public sealed class AssignmentFailed {
+  public Assignment Assignment;
+  public string Why = "";
+  public override string Sentence() { return $"“{Assignment.Title}” failed: {Why}"; }
+}

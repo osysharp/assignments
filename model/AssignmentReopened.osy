@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+/// A closed assignment was opened again: its outcome did not hold.
+[Event("Assignment opened again")]
+public sealed class AssignmentReopened {
+  public Assignment Assignment;
+  public string Why = "";
+  public override string Sentence() { return $"“{Assignment.Title}” was opened again: {Why}"; }
+}

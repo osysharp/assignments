@@ -1,0 +1,16 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// Everything that happened, newest first. A line that established something is marked; the rest is activity.
+[Composable]
+public component AssignmentHistory(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 2, label: "Activity") {
+      SectionLabel("What happened");
+      Stack(gap: 0, role: UiRole.List, label: "Activity lines") {
+        foreach (var l in sheet.Activity) { ActivityRow(l); }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+namespace Osysharp.Assignments;
+
+/// Something an assignment was asked to do and did not — with the reason, in words a person can act on.
+/// A `ValidationException`, so the reason reaches whoever asked — a model whose tool ran into it included.
+public class AssignmentRefused : ValidationException { }

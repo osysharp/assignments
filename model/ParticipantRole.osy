@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+/// What somebody is on an assignment. ⚠ Appended, never inserted.
+public enum ParticipantRole {
+  /// Asked for it.
+  [Label("Requester")] Requester,
+  /// Is accountable for it reaching its outcome.
+  [Label("Owner")] Owner,
+  /// Does the work — a person, or an agent's own account.
+  [Label("Assignee")] Assignee,
+  /// Adds to it: evidence, an answer, a decision.
+  [Label("Contributor")] Contributor,
+  /// Follows it, and changes nothing.
+  [Label("Observer")] Observer,
+  /// Is on an assignment this one was opened under: reads it, and changes nothing.
+  [Label("From above")] Above,
+}

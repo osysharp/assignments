@@ -1,0 +1,12 @@
+namespace Osysharp.Assignments;
+
+// AN ASSIGNMENT ON ITS PAGE — the outcome wanted, what done means and how far that is, why it is or is not moving, the
+// work attached to it, the assignments it has to do with, what it has cost, and everything that happened.
+
+/// WHAT ANOTHER KIT ADDS TO AN ASSIGNMENT'S PAGE — a panel under the assignment's own: its repository, its requests,
+/// whatever the kit keeps for it. A kit writes `component RepositoryPanel(Guid assignment) : AssignmentPanel` and every
+/// page that draws `AssignmentView` shows it.
+/// In a test, open the assignment's page and assert what the contribution draws.
+/// need: add a section to an assignment's page, show my kit's rows for an assignment
+/// e.g. `AssignmentPanel(assignment);`
+[Slot] public abstract component AssignmentPanel(Guid assignment);

@@ -1,0 +1,25 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// The outcome wanted — and, once it is closed, how it ended.
+[Composable]
+public component AssignmentOutcome(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 4) {
+      Stack(gap: 2, label: "Outcome wanted") {
+        SectionLabel("Outcome wanted");
+        Text(sheet.Goal);
+        if (sheet.Scope != "") { Text(sheet.Scope, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+      }
+      if (sheet.State != AssignmentState.Open) {
+        Stack(gap: 2, p: 4, rounded: Radius.Md, bg: Colors.Sunken, label: "How it ended") {
+          SectionLabel("How it ended");
+          Text(sheet.Outcome);
+          if (sheet.Limitations != "") { Text("Not established: " + sheet.Limitations, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+          if (sheet.Obligations != "") { Text("Still owed: " + sheet.Obligations, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+        }
+      }
+    }
+  }
+}

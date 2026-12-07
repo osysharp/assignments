@@ -1,0 +1,23 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// Where an open assignment stands: every reason it is blocked, overdue, stalled or waiting, and who the next step
+/// is with. Draws nothing for a closed one.
+[Composable]
+public component AssignmentStanding(AssignmentSheet sheet) {
+  live var bad = sheet.Conditions.Blocked || sheet.Conditions.Overdue;
+  render {
+    if (sheet.State == AssignmentState.Open) {
+      Stack(gap: 2, p: 4, rounded: Radius.Md, borderW: 1, border: bad ? Colors.Danger : Colors.Border, label: "Where it stands") {
+        SectionLabel("Where it stands");
+        if (sheet.Conditions.Clear) { Text("Nothing is holding it up.", fontSize: FontSize.Label); }
+        foreach (var s in sheet.Conditions.BlockedWhy) { ReasonRow("Blocked", s, Tone.Danger); }
+        foreach (var s in sheet.Conditions.OverdueWhy) { ReasonRow("Overdue", s, Tone.Danger); }
+        if (sheet.Conditions.Stalled) { ReasonRow("Stalled", sheet.Conditions.StalledWhy, Tone.Warning); }
+        foreach (var s in sheet.Conditions.WaitingWhy) { ReasonRow("Waiting", s, Tone.Default); }
+        Text("Next step with " + string.Join(", ", sheet.Conditions.NextStepWith), fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+    }
+  }
+}

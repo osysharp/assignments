@@ -1,0 +1,7 @@
+namespace Osysharp.Assignments;
+
+// What the app says: who may ask for work, who oversees it, who may close it short of its criteria — and how long an
+// assignment may go without progress before it is stalled.
+
+/// Who may ask for work — open an assignment. Nobody, until the app says: `policy OpensAssignments => IsStaff;`.
+virtual policy OpensAssignments => false;

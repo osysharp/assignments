@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+// Everything an assignment's page shows, read in one go — as whoever is looking.
+
+/// One criterion as a page shows it.
+public class CriterionLine {
+  public Guid Id;
+  public int Position = 0;
+  public string Text = "";
+  public CriterionState State = CriterionState.Unmet;
+  /// What met it, or why an exception was accepted.
+  public string Said = "";
+  /// Who settled it and when — "Tariq Aziz, 14 May".
+  public string Settled = "";
+  /// The assignment whose completion meets it, when it is bound to one.
+  public string BoundTo = "";
+}

@@ -1,0 +1,15 @@
+namespace Osysharp.Assignments;
+
+// Assignments that have to do with one another: one that cannot move until another is done, one that follows on
+// from another, two that are about the same thing. (One opened UNDER another is `Assignment.Parent`.)
+
+/// How one assignment has to do with another. ⚠ Appended, never inserted: an enum is stored by position.
+public enum LinkKind {
+  /// `From` cannot reach its outcome until `To` is completed: it is blocked while `To` is open, and stuck if `To`
+  /// was cancelled or failed.
+  [Label("Depends on")] DependsOn,
+  /// `From` continues what `To` started — a replacement, or the next round.
+  [Label("Follows on from")] FollowsOn,
+  /// They are about the same thing.
+  [Label("Related to")] RelatedTo,
+}

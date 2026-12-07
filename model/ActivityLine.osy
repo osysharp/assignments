@@ -1,0 +1,12 @@
+namespace Osysharp.Assignments;
+
+/// One line of activity as a page shows it.
+public class ActivityLine {
+  public Guid Id;
+  public ActivityKind Kind = ActivityKind.Note;
+  public bool Progress = false;
+  public string Said = "";
+  public string By = "";
+  public string Branch = "";
+  public DateTime At;
+}

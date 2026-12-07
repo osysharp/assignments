@@ -1,0 +1,12 @@
+namespace Osysharp.Assignments;
+
+/// One line to record.
+public class ActivityNote {
+  public ActivityKind Kind = ActivityKind.Note;
+  public string Said = "";
+  public bool Progress = false;
+  public Guid? Reference;
+  public string ReferenceType = "";
+  public string Branch = "";
+  public AssignmentWork? Work;
+}

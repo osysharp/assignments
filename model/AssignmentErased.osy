@@ -1,0 +1,10 @@
+namespace Osysharp.Assignments;
+
+/// A person was taken off an assignment, or what it said was erased.
+[Event("Assignment erased")]
+public sealed class AssignmentErased {
+  public Assignment Assignment;
+  /// True when what it SAID was erased or scrubbed; false when a person who worked on it was taken off it.
+  public bool Words = false;
+  public string Why = "";
+}

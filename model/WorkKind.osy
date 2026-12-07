@@ -1,0 +1,23 @@
+namespace Osysharp.Assignments;
+
+// What is attached to an assignment: an agent's run, a process, a question put to a person, work handed to another
+// system, something that was done once and must not be done twice. Each can fail or be replaced; the assignment stays.
+
+/// The number each piece of work attached to one assignment is given as it is attached.
+Counter AssignmentWorkNumber = new() { Start = 0 };
+
+/// What kind of thing a piece of attached work is. ⚠ Appended, never inserted: an enum is stored by position.
+public enum WorkKind {
+  /// An agent's piece of work — its receipt is the subject.
+  [Label("Agent work")] AgentTask,
+  /// A run of a process.
+  [Label("Process")] WorkflowRun,
+  /// Something asked of a person: an answer, a document, a decision, an approval.
+  [Label("Request")] Request,
+  /// Work handed to another system, which answers in its own time.
+  [Label("Handoff")] Handoff,
+  /// Something that was DONE for the assignment and must not be done twice: a refund, a booking, a message sent.
+  [Label("Action")] Action,
+  /// Anything else the assignment waits on or has had done.
+  [Label("Other")] Other,
+}

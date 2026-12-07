@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+/// An assignment was called off. Whatever runs work for it stops that work.
+[Event("Assignment called off")]
+public sealed class AssignmentCancelled {
+  public Assignment Assignment;
+  public string Why = "";
+  public override string Sentence() { return $"“{Assignment.Title}” was called off: {Why}"; }
+}

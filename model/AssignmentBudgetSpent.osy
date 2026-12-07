@@ -1,0 +1,4 @@
+namespace Osysharp.Assignments;
+
+/// Its budget is spent: nothing more is started on its account.
+public class AssignmentBudgetSpent : AssignmentRefused { }

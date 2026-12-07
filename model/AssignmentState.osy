@@ -1,0 +1,15 @@
+namespace Osysharp.Assignments;
+
+/// Where an assignment stands. ⚠ Appended, never inserted: an enum is stored by position.
+public enum AssignmentState {
+  /// It is owned and unfinished — whatever is or is not running for it right now.
+  [Label("Open")] Open,
+  /// Every criterion was met.
+  [Label("Completed")] Completed,
+  /// It was closed with a criterion unmet, each of those covered by an exception somebody accepted in writing.
+  [Label("Completed by exception")] CompletedByException,
+  /// Whoever asked, or whoever owns it, called it off.
+  [Label("Cancelled")] Cancelled,
+  /// It could not be done. What was established stays with it.
+  [Label("Failed")] Failed,
+}

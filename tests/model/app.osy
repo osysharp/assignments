@@ -49,7 +49,7 @@ entity Machine {
 
 /// Open the job for a machine that faults: the outcome wanted, and what done means.
 public Assignment OpenRepair(Machine machine, Person technician, DateTime? dueAt = null) {
-  var job = OpenAssignment(new NewAssignment {
+  var job = Assignment.Open(new NewAssignment {
     Title = "Press " + machine.Serial + " faults intermittently",
     Goal = "The press runs a full shift without faulting.",
     Scope = "Diagnosis, parts and one visit. A rebuild is a new job.",
@@ -84,7 +84,7 @@ entity RepairQuote {
 /// Put a quote to the customer, and attach the wait for their answer to the job.
 public RepairQuote AskForApproval(Assignment job, Person customer, decimal amount, DateTime dueAt) {
   var quote = new RepairQuote { Job = job, Customer = customer, Amount = amount };
-  AttachWork(job, new WorkAttachment {
+  Osysharp.Assignments.AssignmentWork.Attach(job, new WorkAttachment {
     Kind = WorkKind.Request, Key = "quote", Title = "Ask the customer to approve the cost", Subject = quote.Id,
     SubjectType = "RepairQuote", WaitingOn = customer, WaitingFor = "their yes or no to " + amount + " EUR", DueAt = dueAt,
   });
@@ -114,13 +114,13 @@ workflow QuoteApproval {
     enter {
       var job = this.Item.Job;
       // Ordered once: a run that is repeated finds the order already recorded on the job.
-      if (DoneFor(job, "part-order") == null) {
+      if (job.DoneFor("part-order") == null) {
         this.Item.PartsOrdered = this.Item.PartsOrdered + 1;
-        RecordDone(job, "part-order", "Order the replacement valve", "Ordered from the supplier");
+        job.RecordDone("part-order", "Order the replacement valve", "Ordered from the supplier");
       }
-      var wait = WorkOf(job, "quote");
-      if (wait != null) { CloseWork(wait!, WorkState.Done, "The customer approved " + this.Item.Amount + " EUR."); }
-      MeetCriterion(Criterion(job, 2), "The customer approved the quote", evidence: this.Item.Id, evidenceType: "RepairQuote");
+      var wait = job.WorkKeyed("quote");
+      if (wait != null) { wait!.Close(WorkState.Done, "The customer approved " + this.Item.Amount + " EUR."); }
+      Criterion(job, 2).Meet("The customer approved the quote", evidence: this.Item.Id, evidenceType: "RepairQuote");
       goto Approved;
     }
   }
@@ -133,8 +133,8 @@ workflow QuoteApproval {
 
 /// A summary of where a job stands, written by a model and charged to the job.
 public string Summarise(Assignment job) {
-  var answer = await Assignments.Complete(job, "Summarise where this job stands: " + job.Goal, "status summary");
-  NoteActivity(job, ActivityKind.StatusSummary, "A summary was written.");
+  var answer = await job.Ask("Summarise where this job stands: " + job.Goal, "status summary");
+  job.NoteActivity(ActivityKind.StatusSummary, "A summary was written.");
   return answer;
 }
 
@@ -169,7 +169,7 @@ public void ForgeProgress(Assignment job) {
   job.LastProgressAt = DateTime.UtcNow;
 }
 
-/// Somebody put on a job without `AddParticipant`.
+/// Somebody put on a job without `Assignment.Involve`.
 public void ForgeSeat(Assignment job, Person who) {
   new AssignmentParticipant { Assignment = job, Person = who, Role = ParticipantRole.Owner, Acts = true };
 }
@@ -179,13 +179,13 @@ public void RewriteCost(AssignmentWork work) { work.CostMicros = 0; }
 
 /// A piece of work attached the proper way — and then its cost written by hand before the request ends.
 public void AttachThenRewrite(Assignment job) {
-  var work = AttachWork(job, new WorkAttachment { Kind = WorkKind.Other, Key = "padded", Title = "A visit" });
+  var work = Osysharp.Assignments.AssignmentWork.Attach(job, new WorkAttachment { Kind = WorkKind.Other, Key = "padded", Title = "A visit" });
   work.CostMicros = 5000000;
 }
 
 /// A criterion added the proper way — and ticked by hand in the same breath.
 public void AddThenTick(Assignment job) {
-  var criterion = AddCriterion(job, "The floor is swept");
+  var criterion = Osysharp.Assignments.AssignmentCriterion.Declare(job, "The floor is swept");
   criterion.State = CriterionState.Met;
   criterion.MetBy = "Because.";
 }

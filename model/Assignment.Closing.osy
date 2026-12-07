@@ -1,0 +1,129 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+partial entity Assignment {
+  // Its criteria as a whole, and closing it: completed, called off, failed, opened again.
+
+  /// This assignment's criterion called `key`.
+  public AssignmentCriterion CriterionKeyed(string key) {
+    var found = this.Criteria.FirstOrDefault(c => c.Key == key);
+    if (found == null) { throw new ValidationException($"“{this.Title}” has no criterion called “{key}”."); }
+    return found!;
+  }
+
+  /// Whether this assignment can be completed now.
+  public Completion CanComplete() {
+    var criteria = this.Criteria.OrderBy(c => c.Position).ToList();
+    var result = new Completion();
+    if (criteria.Count == 0) {
+      result.Why = "It says nothing about what done means yet: add a criterion.";
+      return result;
+    }
+    List<string> names = [];
+    foreach (var c in criteria) {
+      if (c.State == CriterionState.Unmet) { result.Unmet.Add(c); names.Add("“" + c.Text + "”"); }
+      if (c.State == CriterionState.Excepted) { result.ByException = true; }
+    }
+    result.Ready = result.Unmet.Count == 0;
+    if (!result.Ready) {
+      result.Why = result.Unmet.Count == 1
+        ? $"1 of {criteria.Count} criteria is not met: {names[0]}."
+        : $"{result.Unmet.Count} of {criteria.Count} criteria are not met: {string.Join(", ", names)}.";
+    }
+    return result;
+  }
+
+  /// ⭐ COMPLETE AN ASSIGNMENT. Refused (`CriteriaUnmet`) while any criterion is neither met nor excepted — however
+  /// much of the work attached to it has finished. `outcome` says how it ended; `limitations` what could not be
+  /// established; `obligations` what somebody still owes after it.
+  [Server, Authorize(IsAuthenticated)]
+  public void Complete(string outcome, string limitations = "", string obligations = "") {
+    // SECURITY-INVARIANT(assignments-complete-by-their-criteria): an assignment closes as completed only when it has at
+    // least one criterion and every one is met (in words; a bound one never by hand) or excepted in writing by whoever
+    // `AcceptsAssignmentExceptions` admits; a missed date meets nothing. Guarded by tests/criteria.test.osy
+    // `completing_is_refused_while_a_criterion_is_unmet_however_much_work_has_finished`,
+    // `an_exception_is_accepted_in_writing_only_by_whoever_the_app_trusts_with_it`,
+    // `an_assignment_that_says_nothing_about_done_cannot_be_completed`.
+    this.RequireOpen();
+    var completion = this.CanComplete();
+    if (!completion.Ready) { throw new CriteriaUnmet($"“{this.Title}” cannot be completed. {completion.Why}"); }
+    if (outcome.Trim() == "") { throw new ValidationException("Say how it ended: the outcome is kept with the assignment."); }
+    this.CloseAs(completion.ByException ? AssignmentState.CompletedByException : AssignmentState.Completed, outcome, limitations, obligations);
+    Raise(new AssignmentCompleted { Assignment = this, ByException = completion.ByException });
+  }
+
+  /// Call an assignment off. Whoever asked, whoever owns it and whoever oversees assignments may. The work attached
+  /// to it that is still open is closed as cancelled; whoever runs that work hears `AssignmentCancelled`.
+  [Server, Authorize(IsAuthenticated)]
+  public void Cancel(string why) {
+    this.RequireOpen();
+    this.RequireInCharge("call it off");
+    if (why.Trim() == "") { throw new ValidationException("Say why it is called off: it is kept with the assignment."); }
+    foreach (var work in this.Work.Where(w => w.State == WorkState.Open).ToList()) {
+      work.Close(WorkState.Cancelled, "The assignment was called off.");
+    }
+    this.CloseAs(AssignmentState.Cancelled, why, "", "");
+    Raise(new AssignmentCancelled { Assignment = this, Why = why.Trim() });
+  }
+
+  /// Close an assignment as failed: it could not be done. What was established — its criteria as they stand, its
+  /// activity, everything attached — stays with it. `limitations` says what is left unanswered.
+  [Server, Authorize(IsAuthenticated)]
+  public void Fail(string why, string limitations = "") {
+    this.RequireOpen();
+    if (why.Trim() == "") { throw new ValidationException("Say why it could not be done: it is kept with the assignment."); }
+    this.CloseAs(AssignmentState.Failed, why, limitations, "");
+    Raise(new AssignmentFailed { Assignment = this, Why = why.Trim() });
+  }
+
+  /// The one place an assignment closes.
+  [Server, Authorize(IsAuthenticated)]
+  internal void CloseAs(AssignmentState state, string outcome, string limitations, string obligations) {
+    this.State = state;
+    this.Outcome = AssignmentWords.Clip(outcome.Trim(), 4000);
+    this.Limitations = AssignmentWords.Clip(limitations.Trim(), 4000);
+    this.Obligations = AssignmentWords.Clip(obligations.Trim(), 4000);
+    this.ClosedAt = DateTime.UtcNow;
+    this.ClosedBy = Me();
+    var kind = state == AssignmentState.Cancelled ? ActivityKind.Cancelled : state == AssignmentState.Failed ? ActivityKind.Failed : ActivityKind.Completed;
+    var word = state == AssignmentState.Cancelled ? "Called off" : state == AssignmentState.Failed ? "Failed"
+             : state == AssignmentState.CompletedByException ? "Completed by exception" : "Completed";
+    this.RecordActivity(new ActivityNote { Kind = kind, Progress = state != AssignmentState.Cancelled && state != AssignmentState.Failed, Said = $"{word}: {this.Outcome}" });
+  }
+
+  /// ⭐ OPEN A CLOSED ASSIGNMENT AGAIN — the outcome did not hold. It keeps everything: its criteria, its activity,
+  /// what is attached to it and what it cost. `noLongerMet` are the criteria put back in question; with none named,
+  /// every criterion that was met by hand is.
+  ///
+  ///     repair.Reopen("The press faulted again after two days.", [repair.CriterionKeyed("runs-clean")]);
+  [Server, Authorize(IsAuthenticated)]
+  public void Reopen(string why, List<AssignmentCriterion>? noLongerMet = null) {
+    if (this.State == AssignmentState.Open) { return; }
+    this.RequireInCharge("open it again");
+    if (why.Trim() == "") { throw new ValidationException("Say why it is opened again: it is kept with the assignment."); }
+    if (this.Parent != null && this.Parent!.State != AssignmentState.Open) {
+      throw new AssignmentClosed($"“{this.Title}” was opened under “{this.Parent!.Title}”, which is closed. Reopen that one first.");
+    }
+    var was = AssignmentWords.State(this.State);
+    var outcome = this.Outcome;
+    this.State = AssignmentState.Open;
+    this.Outcome = "";
+    this.Limitations = "";
+    this.Obligations = "";
+    this.ClosedAt = null;
+    this.ClosedBy = null;
+    this.Reopened = this.Reopened + 1;
+    this.RecordActivity(new ActivityNote { Kind = ActivityKind.Reopened, Said = $"Opened again: {why.Trim()} (It was {was}: {outcome})" });
+    List<AssignmentCriterion> back = [];
+    if (noLongerMet != null) { foreach (var c in noLongerMet!) { back.Add(c); } }
+    if (back.Count == 0) {
+      foreach (var c in this.Criteria.Where(c => c.State == CriterionState.Met && c.MetWhen == null).ToList()) { back.Add(c); }
+    }
+    foreach (var c in back) {
+      if (c.Assignment != this) { throw new ValidationException("That criterion belongs to another assignment."); }
+      if (c.State != CriterionState.Unmet) { c.Settle(new CriterionSettling { State = CriterionState.Unmet, Why = why.Trim() }); }
+    }
+    Raise(new AssignmentReopened { Assignment = this, Why = why.Trim() });
+  }
+}

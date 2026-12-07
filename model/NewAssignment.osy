@@ -1,0 +1,33 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+/// What an assignment is opened with.
+public class NewAssignment {
+  public string Title = "";
+  /// The outcome wanted, in words.
+  public string Goal = "";
+  public string Scope = "";
+  /// What must be true for it to be done — one sentence each. More can be added while it is open (`AssignmentCriterion.Declare`).
+  public List<string> Criteria = [];
+  /// Who is accountable for it. Null: whoever asks.
+  public Principal? Owner;
+  /// Who does the work — people, or agents' own accounts (`Agents.Of<X>().Actor`).
+  public List<Principal> Assignees = [];
+  public DateTime? DueAt;
+  /// How long it may go without meaningful progress before it is stalled. Null: the app's `StalledAfter`.
+  public TimeSpan? StalledAfter;
+  /// How many lines its activity has: each line's place in it.
+  int Lines = 0;
+
+  /// The most it may spend on models, in US dollars. Null: counted, and not limited.
+  public decimal? Budget;
+  /// The assignment it is opened under.
+  public Assignment? Parent;
+  /// When opened under another: the criterion this one's completion meets ON THAT ONE — "The Nordic orders are
+  /// covered". "": the parent gains no criterion.
+  public string ParentCriterion = "";
+  /// The process it follows, and that process's version, as the app names them.
+  public string Process = "";
+  public string ProcessVersion = "";
+}

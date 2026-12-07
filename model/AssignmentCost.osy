@@ -1,0 +1,24 @@
+namespace Osysharp.Assignments;
+
+// What an assignment has cost. The assignment is a scope model calls are charged to and a limit they are held to;
+// the work attached to it reports what it spent; the assignments opened under it add theirs.
+
+/// What an assignment has spent on models, in millionths of a US dollar, and the most it may.
+public class AssignmentCost {
+  /// Model calls made for the assignment itself (`Assignment.ModelCall`).
+  public long OwnMicros = 0;
+  /// What the work attached to it has spent — agents' runs, most of all.
+  public long WorkMicros = 0;
+  /// What the assignments opened under it have spent, all the way down.
+  public long ChildrenMicros = 0;
+  /// Its budget. 0: it is counted, and not limited.
+  public long BudgetMicros = 0;
+
+  public long TotalMicros => OwnMicros + WorkMicros + ChildrenMicros;
+  /// The same in US dollars.
+  public decimal Total => TotalMicros / 1000000m;
+  public decimal Budget => BudgetMicros / 1000000m;
+  /// What is left of its budget, in millionths of a dollar. Null: it has none.
+  public long? LeftMicros => BudgetMicros == 0 ? null : Math.Max(0, BudgetMicros - TotalMicros);
+  public bool Spent => BudgetMicros > 0 && TotalMicros >= BudgetMicros;
+}

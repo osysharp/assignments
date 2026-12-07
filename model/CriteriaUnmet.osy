@@ -1,0 +1,4 @@
+namespace Osysharp.Assignments;
+
+/// It cannot be completed yet: `Message` names each criterion that is neither met nor excepted.
+public class CriteriaUnmet : AssignmentRefused { }

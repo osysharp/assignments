@@ -8,9 +8,9 @@ or take a month. The assignment is what stays. It completes when its criteria ar
 attached to it happens to have finished.
 
 ```osy
-use Osysharp.Assignments@2;
+use Osysharp.Assignments@3;
 
-var a = OpenAssignment(new NewAssignment {
+var a = Assignment.Open(new NewAssignment {
   Title = "Press P-200 faults intermittently",
   Goal = "The press runs a full shift without faulting.",
   Criteria = ["The cause is found", "The customer approved the cost", "The press ran clean for a shift"],
@@ -18,8 +18,8 @@ var a = OpenAssignment(new NewAssignment {
   DueAt = friday,
 });
 
-MeetCriterion(a.Criteria.Single(c => c.Position == 1), "A worn pilot valve, seen on the pressure log", evidence: log.Id, evidenceType: "ServiceLog");
-CompleteAssignment(a, "The valve was replaced.");          // refused: two criteria are not met, and it says which
+a.Criteria.Single(c => c.Position == 1).Meet("A worn pilot valve, seen on the pressure log", evidence: log.Id, evidenceType: "ServiceLog");
+a.Complete("The valve was replaced.");          // refused: two criteria are not met, and it says which
 ```
 
 ![An assignment that is stuck: blocked, overdue and stalled, each with its reason](docs/assignment-stuck-wide.png)
@@ -48,20 +48,20 @@ is over. Built by hand, that becomes a status column, a comment thread and a spr
 
 | | |
 |---|---|
-| **Asking for work** | `OpenAssignment(new NewAssignment { Title, Goal, Scope, Criteria, Owner, Assignees, DueAt, StalledAfter, Budget, Parent, ParentCriterion, Process, ProcessVersion })`. Whoever is signed in asked; a process that opens one names an owner. |
-| **What done means** | `AddCriterion(a, text, key, metWhen)` · `MeetCriterion(criterion, metBy, evidence, evidenceType)` · `ReopenCriterion(criterion, why)` · `AcceptException(criterion, why)` · `CriterionOf(a, key)` · `CompletionOf(a)` — whether it can be completed and what stands in the way. |
-| **Closing** | `CompleteAssignment(a, outcome, limitations, obligations)` — refused (`CriteriaUnmet`) while a criterion is neither met nor excepted. `CancelAssignment(a, why)` closes the work still open on it. `FailAssignment(a, why, limitations)` keeps what was established. `ReopenAssignment(a, why, noLongerMet)`. |
-| **Attached work** | `AttachWork(a, new WorkAttachment { Kind, Key, Title, Subject, SubjectType, WaitingOn, WaitingFor, DueAt, Branch })` — attaching twice under one key is one piece of work. `UpdateWork` · `ProgressWork` · `NoteWorkActivity` · `BlockWork` / `UnblockWork` · `CloseWork(work, state, result)` · `CountWorkCost(work, total)`. |
-| **Done once** | `DoneFor(a, key)` / `RecordDone(a, key, title, result)` — a refund, a booking, a message: a step that is run again finds what was done and does not do it twice. |
-| **Progress and activity** | `NoteProgress(a, what, reference, referenceType)` — refused without something to point at. `NoteActivity(a, kind, what)` for a note, a reminder, a retry, a status summary. `LastProgressAt` and `LastActivityAt` on the assignment; `BranchesOf(a)` per parallel branch. |
-| **The four conditions** | `ConditionsOf(a)` → `Waiting`, `Blocked`, `Overdue`, `Stalled`, each with its reasons; `NextStepWith`, `NextDue`, `StallsAt`, `StalledBranches`. `WhyNotMoving(a)` in a paragraph. `AssignmentsNeedingAttention()`. |
-| **Linked and nested** | `Parent` and `ParentCriterion`: an assignment opened under another meets a criterion there when it completes, and puts it back in question when it is reopened. `LinkAssignments(from, to, LinkKind.DependsOn, why)` blocks `from` until `to` is completed; a circle is refused. |
-| **People** | Whoever asked and whoever owns it are on it; `AddParticipant(a, person, role)` puts on an assignee, a contributor or an observer — a person or an agent's own account. `SetAssignmentOwner`, `RemoveParticipant`. |
-| **Cost** | `ChargedTo(a, purpose)` is a model call charged to the assignment and held to what is left of its budget; `Assignments.Complete(a, prompt)` is the plain call. `CostOf(a)` → own calls, attached work, assignments under it, budget, what is left. `SetAssignmentBudget`, `RequireRoomIn(a)`. |
-| **Dates** | `MoveAssignmentDeadline(a, dueAt, why)` and `UpdateWork(work, new WorkUpdate { DueAt, Why })` record the date it was, the date it is and why. |
-| **Erasing** | An assignment is the organisation's record of work, so a person leaves it without taking it with them. `TakePersonOffAssignment(a, person, standIn, why)`: their seat goes, nothing on it is theirs, and what they did reads as done by *Somebody no longer here*. `AnonymiseAssignment(a, new AssignmentScrub { Words, StandIn })`: the words that say who a closed assignment was about are replaced ("a former customer"), or with `Blank` every sentence — and what happened stays. `EraseWordsFromActivity` for the activity alone. With [`Osysharp.Privacy`](../privacy) in the app, [`Osysharp.Privacy.Assignments`](../privacy-assignments) does all of it for a person who asks. |
+| **Asking for work** | `Assignment.Open(new NewAssignment { Title, Goal, Scope, Criteria, Owner, Assignees, DueAt, StalledAfter, Budget, Parent, ParentCriterion, Process, ProcessVersion })`. Whoever is signed in asked; a process that opens one names an owner. |
+| **What done means** | `AssignmentCriterion.Declare(a, text, key, metWhen)` · `criterion.Meet(metBy, evidence, evidenceType)` · `criterion.Reopen(why)` · `criterion.AcceptException(why)` · `a.CriterionKeyed(key)` · `a.CanComplete()` — whether it can be completed and what stands in the way. |
+| **Closing** | `a.Complete(outcome, limitations, obligations)` — refused (`CriteriaUnmet`) while a criterion is neither met nor excepted. `a.Cancel(why)` closes the work still open on it. `a.Fail(why, limitations)` keeps what was established. `a.Reopen(why, noLongerMet)`. |
+| **Attached work** | `AssignmentWork.Attach(a, new WorkAttachment { Kind, Key, Title, Subject, SubjectType, WaitingOn, WaitingFor, DueAt, Branch })` — attaching twice under one key is one piece of work. `work.Change(update)` · `work.NoteProgress(what, reference, referenceType)` · `work.NoteActivity(kind, what)` · `work.Block(why)` / `work.Unblock(how)` · `work.Close(state, result)` · `work.CountCost(total)`. |
+| **Done once** | `a.DoneFor(key)` / `a.RecordDone(key, title, result)` — a refund, a booking, a message: a step that is run again finds what was done and does not do it twice. |
+| **Progress and activity** | `a.NoteProgress(what, reference, referenceType)` — refused without something to point at. `a.NoteActivity(kind, what)` for a note, a reminder, a retry, a status summary. `LastProgressAt` and `LastActivityAt` on the assignment; `a.Branches()` per parallel branch. |
+| **The four conditions** | `a.Conditions()` → `Waiting`, `Blocked`, `Overdue`, `Stalled`, each with its reasons; `NextStepWith`, `NextDue`, `StallsAt`, `StalledBranches`. `a.WhyNotMoving()` in a paragraph. `Assignment.NeedingAttention()`. |
+| **Linked and nested** | `Parent` and `ParentCriterion`: an assignment opened under another meets a criterion there when it completes, and puts it back in question when it is reopened. `AssignmentLink.Link(from, to, LinkKind.DependsOn, why)` blocks `from` until `to` is completed; a circle is refused. |
+| **People** | Whoever asked and whoever owns it are on it; `a.Involve(person, role)` puts on an assignee, a contributor or an observer — a person or an agent's own account. `a.SetOwner(owner)`, `AssignmentParticipant.Dismiss(a, person)`. |
+| **Cost** | `a.ModelCall(purpose)` is a model call charged to the assignment and held to what is left of its budget; `a.Ask(prompt, purpose)` is the plain call: the model's answer, charged the same way. `a.Cost()` → own calls, attached work, assignments under it, budget, what is left. `a.SetBudget(budget)`, `a.RequireRoom()`. |
+| **Dates** | `a.MoveDeadline(dueAt, why)` and `work.Change(new WorkUpdate { DueAt, Why })` record the date it was, the date it is and why. |
+| **Erasing** | An assignment is the organisation's record of work, so a person leaves it without taking it with them. `a.TakePersonOff(person, standIn, why)`: their seat goes, nothing on it is theirs, and what they did reads as done by *Somebody no longer here*. `a.Anonymise(new AssignmentScrub { Words, StandIn })`: the words that say who a closed assignment was about are replaced ("a former customer"), or with `Blank` every sentence — and what happened stays. `AssignmentActivity.EraseWords` for the activity alone. With [`Osysharp.Privacy`](../privacy) in the app, [`Osysharp.Privacy.Assignments`](../privacy-assignments) does all of it for a person who asks. |
 | **Events** | `AssignmentErased`, `AssignmentOpened`, `AssignmentCompleted`, `AssignmentCancelled`, `AssignmentFailed`, `AssignmentReopened`, `AssignmentCriterionMet`, `AssignmentCriterionReopened`, `AssignmentExceptionAccepted`, `AssignmentWorkClosed`. Hear them with `[On]`. |
-| **On a page** | `AssignmentView(id, open)` is the whole page; `AssignmentOutcome`, `AssignmentCriteria`, `AssignmentStanding`, `AssignmentWorkList`, `AssignmentLinks`, `AssignmentCostLine`, `AssignmentPeople`, `AssignmentHistory` are its sections, each placeable by itself from `SheetOf(id)`. The slot `AssignmentPanel` is where another kit adds its own section. |
+| **On a page** | `AssignmentView(id, open)` is the whole page; `AssignmentOutcome`, `AssignmentCriteria`, `AssignmentStanding`, `AssignmentWorkList`, `AssignmentLinks`, `AssignmentCostLine`, `AssignmentPeople`, `AssignmentHistory` are its sections, each placeable by itself from `AssignmentSheet.Load(id)`. The slot `AssignmentPanel` is where another kit adds its own section. |
 
 ## Who may do what
 
@@ -81,7 +81,7 @@ put people on it.
 An actor that works on an assignment names it as the piece of work its changes are for:
 
 ```osy
-runas (NightlyCheck, scope: assignment) { NoteProgress(assignment, "The part arrived", delivery.Id, "Delivery"); }
+runas (NightlyCheck, scope: assignment) { assignment.NoteProgress("The part arrived", delivery.Id, "Delivery"); }
 ```
 
 A fourth, `ErasesAssignments`, says who may take a person off assignments and erase what one says. It is nobody's
@@ -133,17 +133,18 @@ osy test kits/assignments/tests
 
 ## Source and package
 
-- Package: `Osysharp.Assignments` — `use Osysharp.Assignments@2;`
-- Source: [`kits/assignments`](.) — `model/Setup.osy` (policies, the app's setting), `Assignment.osy` (the assignment,
-  who is on it), `Criteria.osy` (criteria, closing, reopening), `Work.osy` (attached work, done once), `Activity.osy`
-  (progress and activity), `Conditions.osy` (waiting, blocked, overdue, stalled), `Links.osy`, `Cost.osy`,
-  `Events.osy`, `ui/` (the sheet and the page).
+- Package: `Osysharp.Assignments` — `use Osysharp.Assignments@3;`
+- Source: [`kits/assignments`](.) — one type per file under `model/`: the assignment itself (`Assignment.osy`, who is
+  on it, and its parts for progress and the four conditions, attached work and cost, closing, and erasure), its
+  criteria, work, activity, links and people, the events it raises, the sheet a page reads, and the page.
 - Uses `Osysharp.Identity` (who asked and who is on it), [`Osysharp.Llm`](../llm) (what it cost) and `Osysharp.Ui`.
 - With it: [`Osysharp.WorkRepositories`](../work-repositories) keeps what an assignment knows as items;
   [`Osysharp.Assignments.Agents`](../assignments-agents) attaches an agent's work to it.
 
 ## Changes
 
+- 3.0.0: on code grouping. Every function is a member of the type it is about (`Assignment.Open`, `a.Complete`,
+  `criterion.Meet`, `AssignmentWork.Attach`, `work.Close`); CHANGELOG.md lists how each call moves. Pin `@3`.
 - 2.0.0: `WorkRow` is internal to the kit. It was never meant as part of its surface, and `Osysharp.Agents.Management`
   has a control of the same name. Pin `@2`.
 
@@ -173,7 +174,7 @@ void an_assignment_says_who_asked_the_outcome_wanted_and_what_done_means() {
     Assert.Equal(ParticipantRole.Assignee, a.Participants.Single(p => p.Person.Id == Tariq.Id).Role);
     // The workshop's own record points at it.
     Assert.Equal(a.Id, Machine.Single(m => m.Serial == "P-200").Job!.Id);
-    Assert.Equal("Opened: The press runs a full shift without faulting.", ActivityOf(a)[0].Said);
+    Assert.Equal("Opened: The press runs a full shift without faulting.", a.RecentActivity()[0].Said);
   }
 }
 ```
@@ -188,15 +189,15 @@ using Workshop;
 [Test(Floor)]
 void whoever_asked_can_be_taken_off_and_the_assignment_is_left_to_whoever_oversees() {
   var job = PressJobWithTariqsWork();
-  runas (Rosa) { TakePersonOffAssignment(Job(job), Dana, "a former colleague", "She left and asked to be erased."); }
+  runas (Rosa) { Job(job).TakePersonOff(Dana, "a former colleague", "She left and asked to be erased."); }
   runas (Mona) {
     var a = Job(job);
     Assert.Null(a.Requester);
-    Assert.Equal("Somebody no longer here", SheetOf(a.Id).Requester);
+    Assert.Equal("Somebody no longer here", AssignmentSheet.Load(a.Id).Requester);
     // It is still worked on, and still closed by what done means.
-    MeetCriterion(Criterion(a, 2), "The customer approved 4,200");
-    MeetCriterion(Criterion(a, 3), "It ran a shift clean");
-    CompleteAssignment(a, "Repaired.");
+    Criterion(a, 2).Meet("The customer approved 4,200");
+    Criterion(a, 3).Meet("It ran a shift clean");
+    a.Complete("Repaired.");
     Assert.Equal(AssignmentState.Completed, Job(job).State);
   }
   // Tariq, the assignee, still reads and works on it as before.
@@ -217,20 +218,20 @@ void reopening_the_one_below_puts_the_criterion_above_back_in_question() {
   var recall = OpenRecall();
   var first = OpenUnder(recall.Id, "P-200", Tariq.Id);
   runas (Tariq) {
-    MeetCriterion(Job(first).Criteria.Single(), "Fitted and tested");
-    CompleteAssignment(Job(first), "The new valve is in.");
+    Job(first).Criteria.Single().Meet("Fitted and tested");
+    Job(first).Complete("The new valve is in.");
   }
   Background.Settle();
   runas (Mona) { Assert.Equal(CriterionState.Met, Job(recall).Criteria.Single(c => c.Position == 2).State); }
 
-  runas (Mona) { ReopenAssignment(Job(first), "The new valve leaks."); }
+  runas (Mona) { Job(first).Reopen("The new valve leaks."); }
   Background.Settle();
   runas (Mona) {
     var bound = Job(recall).Criteria.Single(c => c.Position == 2);
     Assert.Equal(CriterionState.Unmet, bound.State);
     Assert.Equal(1, bound.Reopened);
     Assert.Contains("Back in question: “P-200 has the new valve” — “New valve on P-200” was opened again. (It was met by: “New valve on P-200” is completed..)",
-                    ActivityOf(Job(recall)).Select(l => l.Said).ToList());
+                    Job(recall).RecentActivity().Select(l => l.Said).ToList());
   }
 }
 ```

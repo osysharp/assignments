@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+/// A criterion that had been settled is back in question.
+[Event("Criterion back in question")]
+public sealed class AssignmentCriterionReopened {
+  public AssignmentCriterion Criterion;
+  public string Why = "";
+  public override string Sentence() { return $"Back in question: “{Criterion.Text}” — {Why}"; }
+}

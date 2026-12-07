@@ -1,0 +1,11 @@
+namespace Osysharp.Assignments;
+
+/// Another assignment this one has to do with.
+public class LinkLine {
+  public Guid Id;
+  /// How — "Opened under", "Under it", "Depends on", "Needed by", "Follows on from", "Related to".
+  public string How = "";
+  public string Title = "";
+  public string State = "";
+  public bool Open = false;
+}

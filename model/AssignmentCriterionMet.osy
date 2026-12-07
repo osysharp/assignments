@@ -1,0 +1,8 @@
+namespace Osysharp.Assignments;
+
+/// One of an assignment's criteria was met.
+[Event("Criterion met")]
+public sealed class AssignmentCriterionMet {
+  public AssignmentCriterion Criterion;
+  public override string Sentence() { return $"Met: “{Criterion.Text}” — {Criterion.MetBy}"; }
+}

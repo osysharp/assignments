@@ -1,0 +1,19 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// Who is on it, and as what.
+[Composable]
+public component AssignmentPeople(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 2, label: "People") {
+      SectionLabel("On it");
+      foreach (var p in sheet.People) {
+        Row(gap: 2, align: Align.Center) {
+          Text(p.Name, fontSize: FontSize.Label, grow: 1, minW: "0");
+          Text(p.Role, fontSize: FontSize.Caption, color: Colors.TextMuted);
+        }
+      }
+    }
+  }
+}

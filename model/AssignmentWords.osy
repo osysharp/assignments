@@ -1,0 +1,89 @@
+// How the assignments kit words things in its sentences and pages: people, states, roles, dates and spans.
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+using Osysharp.Ui;
+
+/// How an assignment's people, states, roles, dates and spans are said in a sentence.
+public static class AssignmentWords {
+  // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// A person as they are named in a sentence.
+  public static string NameOf(Principal? person) {
+    if (person == null) { return "The app"; }
+    return person!.DisplayName != "" ? person!.DisplayName : person!.Email;
+  }
+
+  internal static string State(AssignmentState state) {
+    return state == AssignmentState.Open ? "open"
+         : state == AssignmentState.Completed ? "completed"
+         : state == AssignmentState.CompletedByException ? "completed by exception"
+         : state == AssignmentState.Cancelled ? "cancelled" : "failed";
+  }
+
+  internal static string Role(ParticipantRole role) {
+    return role == ParticipantRole.Requester ? "requester" : role == ParticipantRole.Owner ? "owner"
+         : role == ParticipantRole.Assignee ? "an assignee" : role == ParticipantRole.Contributor ? "a contributor"
+         : role == ParticipantRole.Observer ? "an observer" : "somebody from the assignment above";
+  }
+
+  internal static string When(DateTime? at) { return at == null ? "no date" : $"{at!:d MMM yyyy HH:mm} UTC"; }
+
+  public static string Clip(string text, int max) { return text.Length <= max ? text : text.Substring(0, max); }
+
+  internal static string Span(TimeSpan span) {
+    if (span.TotalDays >= 1 && span.TotalDays == Math.Round(span.TotalDays)) { return span.TotalDays == 1 ? "a day" : $"{(int)span.TotalDays} days"; }
+    if (span.TotalHours >= 1) { return span.TotalHours == 1 ? "an hour" : $"{Math.Round(span.TotalHours, 1)} hours"; }
+    return $"{(int)Math.Round(span.TotalMinutes)} minutes";
+  }
+
+  /// What stands where a person was, on a page and in a sentence, once they have been taken off an assignment.
+  public static string FormerPerson() { return "Somebody no longer here"; }
+
+  /// `text` with every one of `words` replaced by `standIn`, whatever its capitals. The longest words go first, so a
+  /// full name is replaced before the first name inside it.
+  internal static string Scrubbed(string text, List<string> words, string standIn) {
+    if (text == "") { return text; }
+    var result = text;
+    foreach (var word in words.Where(w => w.Trim().Length >= 2).OrderByDescending(w => w.Trim().Length).ToList()) {
+      result = ReplacedAnyCase(result, word.Trim(), standIn);
+    }
+    return result;
+  }
+
+  private static string ReplacedAnyCase(string text, string word, string standIn) {
+    var lower = text.ToLower();
+    var find = word.ToLower();
+    var result = "";
+    var from = 0;
+    var at = lower.IndexOf(find, from);
+    while (at >= 0) {
+      result = result + text.Substring(from, at - from) + standIn;
+      from = at + find.Length;
+      at = lower.IndexOf(find, from);
+    }
+    return result + text.Substring(from);
+  }
+
+  /// The tone an assignment's state is shown in.
+  internal static Osysharp.Ui.Tone Tone(AssignmentState state) {
+    return state == AssignmentState.Open ? Osysharp.Ui.Tone.Primary
+         : state == AssignmentState.Completed ? Osysharp.Ui.Tone.Success
+         : state == AssignmentState.CompletedByException ? Osysharp.Ui.Tone.Warning
+         : state == AssignmentState.Failed ? Osysharp.Ui.Tone.Danger : Osysharp.Ui.Tone.Ghost;
+  }
+
+  /// "Asked by Dana Holm · owned by Ravi Nair · wanted by 8 May 09:00".
+  internal static string Byline(AssignmentSheet sheet) {
+    var line = "Asked by " + sheet.Requester;
+    if (sheet.Owner != "" && sheet.Owner != sheet.Requester) { line = line + " · owned by " + sheet.Owner; }
+    if (sheet.State == AssignmentState.Open && sheet.DueAt != null) { line = line + $" · wanted by {sheet.DueAt!:d MMM HH:mm}"; }
+    if (sheet.ClosedAt != null) { line = line + $" · closed {sheet.ClosedAt!:d MMM}"; }
+    return line;
+  }
+
+  internal static string Kind(WorkKind kind) {
+    return kind == WorkKind.AgentTask ? "Agent work" : kind == WorkKind.WorkflowRun ? "Process" : kind == WorkKind.Request ? "Request"
+         : kind == WorkKind.Handoff ? "Handed off" : kind == WorkKind.Action ? "Done" : "Attached";
+  }
+}

@@ -1,0 +1,163 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+partial entity Assignment {
+  // Progress and activity, and the four conditions worked out from them: waiting, blocked, overdue, stalled.
+
+  /// The one place a line of activity is written, and the assignment's two clocks are moved.
+  [Server, Authorize(IsAuthenticated)]
+  internal AssignmentActivity RecordActivity(ActivityNote note) {
+    var now = DateTime.UtcNow;
+    var seq = this.Lines + 1;
+    var line = new AssignmentActivity {
+      Assignment = this, Seq = seq, Work = note.Work, Kind = note.Kind, Progress = note.Progress, Said = AssignmentWords.Clip(note.Said, 2000),
+      Reference = note.Reference, ReferenceType = note.ReferenceType, Branch = note.Branch, By = Me(), At = now,
+    };
+    this.Lines = seq;
+    this.LastActivityAt = now;
+    if (note.Progress) { this.LastProgressAt = now; }
+    if (note.Work != null) { note.Work!.Touch(now, note.Progress); }
+    return line;
+  }
+
+  /// ⭐ SOMETHING WAS ESTABLISHED — and it points at what it rests on. `reference` is the id of a durable thing: a
+  /// piece of evidence in the repository, a finished piece of work, an event, a record of the app. A note of progress
+  /// with nothing to point at is refused: "it is going well" is not progress.
+  ///
+  ///     a.NoteProgress("The carrier confirmed the parcel is in the depot", scan.Id, "RepositoryItem");
+  [Server, Authorize(IsAuthenticated)]
+  public void NoteProgress(string what, Guid reference, string referenceType, string branch = "") {
+    this.RequireOpen();
+    if (what.Trim() == "") { throw new ValidationException("Say what was established."); }
+    if (reference == Guid.Empty || referenceType.Trim() == "") {
+      throw new ValidationException("Progress points at what it rests on: the id of a piece of evidence, a finished piece of work or an event, and what kind of thing it is. Without one it is a note: `NoteActivity`.");
+    }
+    this.RecordActivity(new ActivityNote { Kind = ActivityKind.Progress, Progress = true, Said = what.Trim(), Reference = reference, ReferenceType = referenceType.Trim(), Branch = branch });
+  }
+
+  /// Something happened that established nothing: a reminder went out, a call was tried again, a summary was
+  /// written, somebody left a note. It moves the last-activity time and never the last-progress time.
+  ///
+  ///     a.NoteActivity(ActivityKind.Reminder, "Reminded Ines that her answer is wanted by Thursday.");
+  [Server, Authorize(IsAuthenticated)]
+  public void NoteActivity(ActivityKind kind, string what, string branch = "") {
+    if (kind != ActivityKind.Note && kind != ActivityKind.Reminder && kind != ActivityKind.Retry && kind != ActivityKind.StatusSummary) {
+      throw new ValidationException("`NoteActivity` records a note, a reminder, a retry or a status summary. Everything else is recorded by what does it.");
+    }
+    if (what.Trim() == "") { throw new ValidationException("Say what happened."); }
+    this.RecordActivity(new ActivityNote { Kind = kind, Said = what.Trim(), Branch = branch });
+  }
+
+  /// The assignment's parallel branches, each with its own two clocks — so progress on one never hides another that
+  /// has gone quiet. A branch is whatever the app names on the work it attaches and the progress it notes.
+  public List<BranchClock> Branches() {
+    List<BranchClock> clocks = [];
+    foreach (var line in this.Activity.Where(l => l.Branch != "").OrderBy(l => l.Seq).ToList()) {
+      var clock = clocks.FirstOrDefault(c => c.Branch == line.Branch);
+      if (clock == null) { clock = new BranchClock { Branch = line.Branch, LastActivityAt = line.At }; clocks.Add(clock!); }
+      clock!.LastActivityAt = line.At;
+      if (line.Progress) { clock!.LastProgressAt = line.At; }
+    }
+    return clocks;
+  }
+
+  /// An assignment's activity, newest first.
+  public List<ActivityLine> RecentActivity(int take = 50) {
+    List<ActivityLine> lines = [];
+    foreach (var l in this.Activity.OrderByDescending(l => l.Seq).ThenByDescending(l => l.At).Take(take).ToList()) {
+      lines.Add(new ActivityLine { Id = l.Id, Kind = l.Kind, Progress = l.Progress, Said = l.Said, By = l.ByFormer ? AssignmentWords.FormerPerson() : AssignmentWords.NameOf(l.By), Branch = l.Branch, At = l.At });
+    }
+    return lines;
+  }
+
+  /// ⭐ THE CONDITIONS OF THIS ASSIGNMENT, now.
+  ///
+  ///     var c = a.Conditions();
+  ///     if (c.Stalled) { Escalate(a, c.StalledWhy); }
+  public AssignmentConditions Conditions() { return this.ConditionsAt(DateTime.UtcNow); }
+
+  /// The conditions this assignment would have at `at` if nothing else happened before then.
+  internal AssignmentConditions ConditionsAt(DateTime at) {
+    var c = new AssignmentConditions { LastProgressAt = this.LastProgressAt, LastActivityAt = this.LastActivityAt };
+    if (this.State != AssignmentState.Open) { return c; }
+
+    foreach (var work in this.Work.Where(w => w.State == WorkState.Open).OrderBy(w => w.Number).ToList()) {
+      var who = work.WaitingOn == null ? "" : AssignmentWords.NameOf(work.WaitingOn);
+      var what = work.WaitingFor != "" ? work.WaitingFor : work.Title;
+      if (who != "" && !c.NextStepWith.Contains(who)) { c.NextStepWith.Add(who); }
+      if (work.Blocked) {
+        c.Blocked = true;
+        c.BlockedWhy.Add($"“{work.Title}” is blocked: {work.BlockedWhy}");
+        continue;
+      }
+      if (work.DueAt != null && work.DueAt! < at) {
+        c.Overdue = true;
+        c.OverdueWhy.Add($"“{work.Title}” was wanted by {AssignmentWords.When(work.DueAt)}" + (who == "" ? "." : $", from {who}."));
+        continue;
+      }
+      c.Waiting = true;
+      c.WaitingWhy.Add((who == "" ? "Waiting for " : $"Waiting on {who} for ") + what + (work.DueAt == null ? "." : $", by {AssignmentWords.When(work.DueAt)}."));
+      if (work.DueAt != null && (c.NextDue == null || work.DueAt! < c.NextDue!)) { c.NextDue = work.DueAt; }
+    }
+
+    foreach (var on in this.Dependencies()) {
+      if (on.State == AssignmentState.Completed || on.State == AssignmentState.CompletedByException) { continue; }
+      c.Blocked = true;
+      c.BlockedWhy.Add(on.State == AssignmentState.Open
+        ? $"It depends on “{on.Title}”, which is not completed."
+        : $"It depends on “{on.Title}”, which was {AssignmentWords.State(on.State)}: that can no longer be satisfied as it stands.");
+    }
+
+    if (this.DueAt != null) {
+      if (this.DueAt! < at) {
+        c.Overdue = true;
+        c.OverdueWhy.Add($"Its outcome was wanted by {AssignmentWords.When(this.DueAt)}.");
+      } else if (c.NextDue == null || this.DueAt! < c.NextDue!) { c.NextDue = this.DueAt; }
+    }
+
+    var allowed = this.StalledAfter();
+    c.StallsAt = this.LastProgressAt + allowed;
+    if (c.StallsAt! <= at) {
+      c.Stalled = true;
+      c.StalledWhy = $"Nothing has been established since {AssignmentWords.When(this.LastProgressAt)}; it allows {AssignmentWords.Span(allowed)}."
+        + (this.LastActivityAt > this.LastProgressAt ? $" (There was activity as late as {AssignmentWords.When(this.LastActivityAt)}, and none of it was progress.)" : "");
+    }
+    foreach (var branch in this.Branches()) {
+      var last = branch.LastProgressAt ?? this.OpenedAt;
+      var open = this.Work.Any(w => w.Branch == branch.Branch && w.State == WorkState.Open);
+      if (open && last + allowed <= at) { c.StalledBranches.Add(branch.Branch); }
+    }
+
+    if (c.NextStepWith.Count == 0) { c.NextStepWith.Add(this.Owner == null && this.Requester == null ? AssignmentWords.FormerPerson() : AssignmentWords.NameOf(this.Owner ?? this.Requester)); }
+    return c;
+  }
+
+  /// How long this assignment may go without progress before it is stalled.
+  private TimeSpan StalledAfter() {
+    return this.StalledAfterMinutes > 0 ? TimeSpan.FromMinutes(this.StalledAfterMinutes) : App.Setting<AssignmentsSetup>().StalledAfter;
+  }
+
+  /// Why an assignment is not moving, in one paragraph a person or a coordinator reads — every reason of every
+  /// condition that holds. "" when none does.
+  public string WhyNotMoving() {
+    var c = this.Conditions();
+    List<string> lines = [];
+    foreach (var s in c.BlockedWhy) { lines.Add(s); }
+    foreach (var s in c.OverdueWhy) { lines.Add(s); }
+    if (c.Stalled) { lines.Add(c.StalledWhy); }
+    foreach (var s in c.WaitingWhy) { lines.Add(s); }
+    return string.Join(" ", lines);
+  }
+
+  /// The open assignments that hold a condition — what somebody who oversees them, or is on them, looks at first.
+  /// Each reader gets the ones they may read.
+  public static List<Assignment> NeedingAttention() {
+    List<Assignment> found = [];
+    foreach (var a in Assignment.Where(x => x.State == AssignmentState.Open).OrderBy(x => x.LastProgressAt).ToList()) {
+      var c = a.Conditions();
+      if (c.Blocked || c.Overdue || c.Stalled) { found.Add(a); }
+    }
+    return found;
+  }
+}

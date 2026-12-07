@@ -1,0 +1,4 @@
+namespace Osysharp.Assignments;
+
+/// It is closed — completed, cancelled or failed — and only `Assignment.Reopen` changes it.
+public class AssignmentClosed : AssignmentRefused { }

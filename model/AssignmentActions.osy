@@ -1,0 +1,20 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// What whoever is looking may do: complete it — with the reason beside the button while it cannot be — or, once
+/// it is closed and they are in charge, open it again.
+[Composable]
+internal component AssignmentActions(AssignmentSheet sheet, Action onComplete, Action onReopen) {
+  render {
+    if (sheet.MayAct && sheet.State == AssignmentState.Open) {
+      Stack(gap: 2, align: Align.Start) {
+        Button("Complete…", onPress: onComplete, tone: Tone.Primary, disabled: !sheet.Ready);
+        if (!sheet.Ready) { Text(sheet.NotReadyWhy, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+      }
+    }
+    if (sheet.InCharge && sheet.State != AssignmentState.Open) {
+      Stack(align: Align.Start) { Button("Open it again…", onPress: onReopen); }
+    }
+  }
+}

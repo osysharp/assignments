@@ -1,0 +1,9 @@
+namespace Osysharp.Assignments;
+
+/// A piece of work attached to an assignment ended: done, failed or cancelled. Closing it completed nothing — the
+/// criteria do — but whoever keeps something in step with attached work hears it here.
+[Event("Attached work ended")]
+public sealed class AssignmentWorkClosed {
+  public AssignmentWork Work;
+  public override string Sentence() { return $"“{Work.Title}” ended."; }
+}

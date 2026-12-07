@@ -1,0 +1,53 @@
+namespace Osysharp.Assignments;
+
+// What happened on an assignment, line by line — and the two clocks it keeps: the last activity, and the last progress.
+
+/// What one line of an assignment's activity is. ⚠ Appended, never inserted: an enum is stored by position.
+public enum ActivityKind {
+  /// It was opened.
+  [Label("Opened")] Opened,
+  /// Something was added to what done means.
+  [Label("Criterion added")] CriterionAdded,
+  /// A criterion was met. Progress.
+  [Label("Criterion met")] CriterionMet,
+  /// A criterion that had been settled is unmet again.
+  [Label("Criterion back in question")] CriterionReopened,
+  /// Somebody accepted, in writing, that a criterion will not be met. Progress.
+  [Label("Exception accepted")] ExceptionAccepted,
+  /// A piece of work was attached.
+  [Label("Work attached")] WorkAttached,
+  /// A piece of attached work established something on the way. Progress.
+  [Label("Work moved on")] WorkProgressed,
+  /// A piece of attached work ended. Progress when it was done; activity when it failed or was cancelled.
+  [Label("Work finished")] WorkClosed,
+  /// A piece of attached work cannot move.
+  [Label("Work blocked")] WorkBlocked,
+  /// What a piece of work was blocked on is there again.
+  [Label("Work unblocked")] WorkUnblocked,
+  /// Something established that is none of the above — it points at what it rests on.
+  [Label("Progress")] Progress,
+  /// Somebody left a note. Activity, never progress.
+  [Label("Note")] Note,
+  /// Somebody was reminded. Activity, never progress.
+  [Label("Reminder")] Reminder,
+  /// Something was tried again. Activity, never progress.
+  [Label("Retry")] Retry,
+  /// A summary of where it stands was written. Activity, never progress.
+  [Label("Status summary")] StatusSummary,
+  /// A date moved — the assignment's, or a piece of work's.
+  [Label("Date moved")] DeadlineMoved,
+  /// Somebody was put on it, or what they are on it changed.
+  [Label("Participant added")] ParticipantAdded,
+  /// Somebody was taken off it.
+  [Label("Participant removed")] ParticipantRemoved,
+  /// It was linked to another assignment, or one was opened under it.
+  [Label("Linked")] Linked,
+  /// It was completed. Progress.
+  [Label("Completed")] Completed,
+  /// It was called off.
+  [Label("Called off")] Cancelled,
+  /// It was closed as failed.
+  [Label("Failed")] Failed,
+  /// It was opened again after it had been closed.
+  [Label("Opened again")] Reopened,
+}

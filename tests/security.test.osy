@@ -9,8 +9,8 @@ void an_assignment_is_read_by_whoever_is_on_it_and_by_nobody_else() {
   var job = OpenPressJob();
   runas (Tariq) {
     var a = Job(job);
-    AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" });
-    MeetCriterion(Criterion(a, 1), "A worn pilot valve");
+    AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" });
+    Criterion(a, 1).Meet("A worn pilot valve");
   }
   // Whoever asked and whoever does the work read all of it.
   runas (Dana) {
@@ -36,10 +36,10 @@ void an_assignment_is_read_by_whoever_is_on_it_and_by_nobody_else() {
 [Test(Floor)]
 void only_whoever_the_app_lets_ask_for_work_opens_an_assignment() {
   runas (Tariq) {
-    Assert.Denied(() => OpenAssignment(new NewAssignment { Title = "My own job", Goal = "Something.", Criteria = ["Done"] }));
+    Assert.Denied(() => Assignment.Open(new NewAssignment { Title = "My own job", Goal = "Something.", Criteria = ["Done"] }));
   }
   runas (Carl) {
-    Assert.Denied(() => OpenAssignment(new NewAssignment { Title = "Fix it for free", Goal = "Something.", Criteria = ["Done"] }));
+    Assert.Denied(() => Assignment.Open(new NewAssignment { Title = "Fix it for free", Goal = "Something.", Criteria = ["Done"] }));
   }
   runas (Mona) { Assert.Equal(0, Assignment.Count()); }
 }
@@ -47,15 +47,15 @@ void only_whoever_the_app_lets_ask_for_work_opens_an_assignment() {
 [Test(Floor)]
 void an_observer_reads_and_changes_nothing() {
   var job = OpenPressJob();
-  runas (Dana) { AddParticipant(Job(job), Carl, ParticipantRole.Observer); }
+  runas (Dana) { Job(job).Involve(Carl, ParticipantRole.Observer); }
   runas (Carl) {
     var a = Job(job);
     Assert.Equal("Press P-200 faults intermittently", a.Title);
     Assert.Equal(3, a.Criteria.Count());
-    Assert.Denied(() => MeetCriterion(Criterion(a, 2), "I approve, obviously"));
-    Assert.Denied(() => AttachWork(a, new WorkAttachment { Title = "A visit I would like" }));
-    Assert.Denied(() => NoteProgress(a, "It works now", Evidence(), "Photo"));
-    Assert.Denied(() => AddCriterion(a, "And a free service"));
+    Assert.Denied(() => Criterion(a, 2).Meet("I approve, obviously"));
+    Assert.Denied(() => AssignmentWork.Attach(a, new WorkAttachment { Title = "A visit I would like" }));
+    Assert.Denied(() => a.NoteProgress("It works now", Evidence(), "Photo"));
+    Assert.Denied(() => AssignmentCriterion.Declare(a, "And a free service"));
   }
   runas (Dana) {
     Assert.True(Job(job).Criteria.All(c => c.State == CriterionState.Unmet));
@@ -63,11 +63,11 @@ void an_observer_reads_and_changes_nothing() {
   }
   // With every criterion met, completing it is still not an observer's to do.
   runas (Tariq) {
-    MeetCriterion(Criterion(Job(job), 1), "A worn pilot valve");
-    MeetCriterion(Criterion(Job(job), 2), "Approved by phone");
-    MeetCriterion(Criterion(Job(job), 3), "Eight hours with no fault");
+    Criterion(Job(job), 1).Meet("A worn pilot valve");
+    Criterion(Job(job), 2).Meet("Approved by phone");
+    Criterion(Job(job), 3).Meet("Eight hours with no fault");
   }
-  runas (Carl) { Assert.Denied(() => CompleteAssignment(Job(job), "Done, I say.")); }
+  runas (Carl) { Assert.Denied(() => Job(job).Complete("Done, I say.")); }
   runas (Dana) { Assert.Equal(AssignmentState.Open, Job(job).State); }
 }
 
@@ -77,27 +77,27 @@ void only_whoever_is_in_charge_calls_it_off_reopens_it_or_puts_people_on_it() {
   // Tariq works on it — and is not in charge of it.
   runas (Tariq) {
     var a = Job(job);
-    Assert.Throws<NotAuthorized>(() => CancelAssignment(a, "I would rather not."));
-    Assert.Throws<NotAuthorized>(() => AddParticipant(a, Ravi, ParticipantRole.Assignee));
-    Assert.Throws<NotAuthorized>(() => RemoveParticipant(a, Dana));
-    Assert.Throws<NotAuthorized>(() => SetAssignmentOwner(a, Tariq));
-    Assert.Throws<NotAuthorized>(() => SetAssignmentBudget(a, 100m));
+    Assert.Throws<NotAuthorized>(() => a.Cancel("I would rather not."));
+    Assert.Throws<NotAuthorized>(() => a.Involve(Ravi, ParticipantRole.Assignee));
+    Assert.Throws<NotAuthorized>(() => AssignmentParticipant.Dismiss(a, Dana));
+    Assert.Throws<NotAuthorized>(() => a.SetOwner(Tariq));
+    Assert.Throws<NotAuthorized>(() => a.SetBudget(100m));
   }
   // Whoever asked is; so is whoever owns it, once named; so is the manager.
   runas (Dana) {
-    SetAssignmentOwner(Job(job), Ravi);
+    Job(job).SetOwner(Ravi);
     Assert.Equal(Ravi.Id, Job(job).Owner!.Id);
     // The requester and the owner stay on it.
-    Assert.Throws<ValidationException>(() => RemoveParticipant(Job(job), Ravi));
+    Assert.Throws<ValidationException>(() => AssignmentParticipant.Dismiss(Job(job), Ravi));
   }
   runas (Ravi) {
-    AddParticipant(Job(job), Carl, ParticipantRole.Observer);
-    RemoveParticipant(Job(job), Carl);
+    Job(job).Involve(Carl, ParticipantRole.Observer);
+    AssignmentParticipant.Dismiss(Job(job), Carl);
   }
-  runas (Mona) { CancelAssignment(Job(job), "The customer went elsewhere."); }
-  runas (Tariq) { Assert.Throws<NotAuthorized>(() => ReopenAssignment(Job(job), "I disagree.")); }
+  runas (Mona) { Job(job).Cancel("The customer went elsewhere."); }
+  runas (Tariq) { Assert.Throws<NotAuthorized>(() => Job(job).Reopen("I disagree.")); }
   runas (Ravi) {
-    ReopenAssignment(Job(job), "They came back.");
+    Job(job).Reopen("They came back.");
     Assert.Equal(AssignmentState.Open, Job(job).State);
   }
 }
@@ -105,17 +105,17 @@ void only_whoever_is_in_charge_calls_it_off_reopens_it_or_puts_people_on_it() {
 [Test(Floor)]
 void revoking_a_permission_mid_assignment_stops_the_next_read_and_write() {
   var job = OpenPressJob();
-  runas (Dana) { AddParticipant(Job(job), Ravi, ParticipantRole.Assignee); }
+  runas (Dana) { Job(job).Involve(Ravi, ParticipantRole.Assignee); }
   Guid visit = Guid.Empty;
   runas (Ravi) {
     // Ravi is on it: he reads it, attaches work and meets a criterion.
     var a = Job(job);
-    visit = AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" }).Id;
-    MeetCriterion(Criterion(a, 1), "A worn pilot valve");
+    visit = AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" }).Id;
+    Criterion(a, 1).Meet("A worn pilot valve");
   }
 
   // Mid-assignment he is taken off it. Nothing of his is undone; what he did stays, under his name.
-  runas (Dana) { RemoveParticipant(Job(job), Ravi); }
+  runas (Dana) { AssignmentParticipant.Dismiss(Job(job), Ravi); }
 
   runas (Ravi) {
     // The next read finds nothing — not the assignment, nor anything of it.
@@ -128,21 +128,21 @@ void revoking_a_permission_mid_assignment_stops_the_next_read_and_write() {
   Assignment? held = null;
   AssignmentCriterion? heldCriterion = null;
   AssignmentWork? heldWork = null;
-  runas (Dana) { held = Job(job); heldCriterion = Criterion(held!, 3); heldWork = WorkOf(held!, "visit-1"); }
+  runas (Dana) { held = Job(job); heldCriterion = Criterion(held!, 3); heldWork = held!.WorkKeyed("visit-1"); }
   runas (Ravi) {
-    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => MeetCriterion(heldCriterion!, "Ran clean, I promise")).Message);
-    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => CloseWork(heldWork!, WorkState.Done, "All good.")).Message);
-    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => NoteProgress(held!, "Fixed", Evidence(), "Photo")).Message);
-    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => CompleteAssignment(held!, "Done.")).Message);
+    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => heldCriterion!.Meet("Ran clean, I promise")).Message);
+    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => heldWork!.Close(WorkState.Done, "All good.")).Message);
+    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => held!.NoteProgress("Fixed", Evidence(), "Photo")).Message);
+    Assert.Contains("the current caller cannot read", Assert.Throws<Exception>(() => held!.Complete("Done.")).Message);
   }
   runas (Dana) {
     var a = Job(job);
     Assert.Equal(CriterionState.Unmet, Criterion(a, 3).State);
-    Assert.Equal(WorkState.Open, WorkOf(a, "visit-1")!.State);
+    Assert.Equal(WorkState.Open, a.WorkKeyed("visit-1")!.State);
     // What he did while he was on it is still there, and still his.
     Assert.Equal(CriterionState.Met, Criterion(a, 1).State);
     Assert.Equal(Ravi.Id, Criterion(a, 1).SettledBy!.Id);
-    Assert.Contains("Ravi Nair is no longer on it.", ActivityOf(a).Select(l => l.Said).ToList());
+    Assert.Contains("Ravi Nair is no longer on it.", a.RecentActivity().Select(l => l.Said).ToList());
   }
 }
 
@@ -151,15 +151,15 @@ void nothing_of_an_assignment_is_written_except_by_the_kit() {
   var job = OpenPressJob();
   runas (Tariq) {
     var a = Job(job);
-    var visit = AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" });
-    CountWorkCost(visit, 4000);
+    var visit = AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit-1", Title = "First visit" });
+    visit.CountCost(4000);
     UnitOfWork.Commit();
     // Tariq works on this job, and may change it through the kit. Writing its rows himself is another matter.
     Assert.Denied(() => ForceClosed(Job(job)));
     Assert.Denied(() => TickCriterion(Criterion(Job(job), 3)));
     Assert.Denied(() => ForgeProgress(Job(job)));
     Assert.Denied(() => ForgeSeat(Job(job), Ravi));
-    Assert.Denied(() => RewriteCost(WorkOf(Job(job), "visit-1")!));
+    Assert.Denied(() => RewriteCost(Job(job).WorkKeyed("visit-1")!));
   }
   runas (Dana) { Assert.Denied(() => ForgeAssignment(Dana)); }
   runas (Dana) {
@@ -168,7 +168,7 @@ void nothing_of_an_assignment_is_written_except_by_the_kit() {
     Assert.Equal(CriterionState.Unmet, Criterion(a, 3).State);
     Assert.Equal(0, a.Activity.Count(l => l.Said == "Going well."));
     Assert.Equal(2, a.Participants.Count());
-    Assert.Equal(4000, WorkOf(a, "visit-1")!.CostMicros);
+    Assert.Equal(4000, a.WorkKeyed("visit-1")!.CostMicros);
     Assert.Equal(1, Assignment.Count());
   }
 }

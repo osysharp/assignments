@@ -1,0 +1,48 @@
+namespace Osysharp.Assignments;
+
+// The four conditions of an open assignment — waiting, blocked, overdue, stalled — worked out from what is attached
+// to it, what it depends on, its dates and its two clocks. They stand beside its state, and more than one can hold.
+
+/// ⭐ THE CONDITIONS OF AN ASSIGNMENT, each with its reasons in words.
+///
+/// - **Waiting** — an answer or an event it expects is pending, inside the time allowed for it.
+/// - **Blocked** — it needs something that is not available: a piece of work that cannot move, or an assignment it
+///   depends on that is not completed.
+/// - **Overdue** — a date has passed without what was wanted by it: the assignment's own, or a piece of work's.
+/// - **Stalled** — nothing has been established for longer than it allows. Reminders and retries do not count.
+///
+/// A closed assignment has none.
+public class AssignmentConditions {
+  public bool Waiting = false;
+  public bool Blocked = false;
+  public bool Overdue = false;
+  public bool Stalled = false;
+  /// Why each holds — one sentence per thing it is waiting on, blocked by, overdue for; one for the stall.
+  public List<string> WaitingWhy = [];
+  public List<string> BlockedWhy = [];
+  public List<string> OverdueWhy = [];
+  public string StalledWhy = "";
+  /// Who the next step is with, when it is with somebody: the people open work waits on, else its owner.
+  public List<string> NextStepWith = [];
+  /// The nearest date still ahead — the assignment's or a piece of work's — and null when there is none.
+  public DateTime? NextDue;
+  /// When something was last established, and when anything last happened.
+  public DateTime LastProgressAt;
+  public DateTime LastActivityAt;
+  /// When it becomes stalled if nothing is established before then.
+  public DateTime? StallsAt;
+  /// The branches that have gone quiet while others moved: nothing established on them for as long as a stall takes.
+  public List<string> StalledBranches = [];
+
+  /// None of the four holds.
+  public bool Clear => !Waiting && !Blocked && !Overdue && !Stalled;
+  /// The conditions that hold, as words — ["Waiting", "Overdue"].
+  public List<string> Names() {
+    List<string> names = [];
+    if (Waiting) { names.Add("Waiting"); }
+    if (Blocked) { names.Add("Blocked"); }
+    if (Overdue) { names.Add("Overdue"); }
+    if (Stalled) { names.Add("Stalled"); }
+    return names;
+  }
+}

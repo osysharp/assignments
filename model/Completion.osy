@@ -1,0 +1,12 @@
+namespace Osysharp.Assignments;
+
+/// Whether an assignment can be completed, and what stands in the way.
+public class Completion {
+  /// Every criterion is met or excepted — and there is at least one.
+  public bool Ready = false;
+  /// Whether completing it now would be by exception.
+  public bool ByException = false;
+  public List<AssignmentCriterion> Unmet = [];
+  /// What stands in the way, as a sentence — "2 of 3 criteria are not met: …". "" when nothing does.
+  public string Why = "";
+}

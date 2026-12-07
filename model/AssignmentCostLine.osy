@@ -1,0 +1,18 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// What it has cost, against its budget when it has one.
+[Composable]
+public component AssignmentCostLine(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 2, label: "Cost") {
+      SectionLabel("Cost");
+      Row(gap: 2, align: Align.Baseline) {
+        Text(sheet.CostWords, fontFamily: Font.Mono, fontVariant: FontVariant.TabularNums);
+        if (!sheet.HasBudget) { Text("no budget set", fontSize: FontSize.Caption, color: Colors.TextMuted); }
+      }
+      if (sheet.HasBudget) { ProgressBar(percent: sheet.BudgetPercent, tone: sheet.BudgetPercent >= 100 ? Tone.Danger : Tone.Primary, label: "Budget used"); }
+    }
+  }
+}

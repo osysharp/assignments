@@ -1,0 +1,487 @@
+# restructure.plan — Osysharp.Assignments
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 148 declarations: 83 given a home (51 as instance members, 0 beside their type), 0 tied, 0 with no home, 65 stay.
+# names: 59 renamed, 0 need a name, 24 keep theirs.
+
+## dependents — 16 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../assignments-agents               package
+../assignments-agents/tests         app
+../assignments-allocations          package
+../assignments-allocations/tests    app
+../assignments-work-queues          package
+../assignments-work-queues/tests    app
+../human-requests-processes/tests   app
+../privacy-agents/tests             app
+../privacy-assignments              package
+../privacy-assignments/tests        app
+../privacy-work-repositories        package
+../privacy-work-repositories/tests  app
+../work-repositories                package
+../work-repositories-agents         package
+../work-repositories-agents/tests   app
+../work-repositories/tests          app
+
+## docs — 6 pages read, 21 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/assignment-allocations.md
+../../Docs/reference/agent/assignment-requests.md
+../../Docs/reference/agent/assignments.md
+../../Docs/reference/agent/privacy.md
+../../Docs/reference/agent/work-repositories.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:44
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-allocations.md:52
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-requests.md:38
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:36
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:44
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:54
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:60
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignments.md:62
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:34
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:53
+# left untouched, does not parse as Osy#: README.md:11
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/assignments.md:13: AnonymiseAssignment
+# ../../Docs/reference/agent/assignments.md:13: AssignmentsOf
+# ../../Docs/reference/agent/assignments.md:13: ChargedTo
+# ../../Docs/reference/agent/assignments.md:13: CompleteAssignment
+# ../../Docs/reference/agent/assignments.md:13: ConditionsOf
+# ../../Docs/reference/agent/assignments.md:13: CostOf
+# ../../Docs/reference/agent/assignments.md:13: DoneFor
+# ../../Docs/reference/agent/assignments.md:13: EraseWordsFromActivity
+# ../../Docs/reference/agent/assignments.md:13: FormerPersonWords
+# ../../Docs/reference/agent/assignments.md:13: MayEraseAssignments
+# ../../Docs/reference/agent/assignments.md:13: MeetCriterion
+# ../../Docs/reference/agent/assignments.md:13: OpenAssignment
+# ../../Docs/reference/agent/assignments.md:13: RecordDone
+# ../../Docs/reference/agent/assignments.md:13: Scrubbed
+# ../../Docs/reference/agent/assignments.md:13: TakePersonOffAssignment
+# ../assignments-agents/model/AssignedWork.osy:14: MeetCriterion
+# ../privacy-assignments/package.osy:6: OpenAssignment
+# ../work-repositories/model/Standing.osy:77: CriterionOf
+# ../work-repositories/package.osy:10: CriterionOf
+# model/Activity.osy:132: NoteProgress
+# model/Activity.osy:146: NoteActivity
+# model/Assignment.osy:22: OpenAssignment
+# model/Conditions.osy:53: ConditionsOf
+# model/Cost.osy:34: ChargedTo
+# model/Criteria.osy:101: MeetCriterion
+# model/Criteria.osy:286: CriterionOf
+# model/Criteria.osy:286: ReopenAssignment
+# model/Links.osy:47: LinkAssignments
+# model/Work.osy:128: AttachWork
+# model/Work.osy:280: DoneFor
+# model/Work.osy:283: RecordDone
+# package.osy:10: MeetCriterion
+# package.osy:11: CompleteAssignment
+# package.osy:3: OpenAssignment
+
+## homes — name, kind, home, as; why; how many references name it
+ACompletedAssignmentMeetsWhatWaitsOnIt  function  -> AssignmentCriterion static              # pinned · used by [On] AssignmentCompleted
+AReopenedAssignmentUnmeetsWhatItMet     function  -> AssignmentCriterion static              # pinned · used by [On] AssignmentReopened
+AcceptException                         function  -> AssignmentCriterion instance (criterion) # first parameter · 7 references in 3 files
+ActivityOf                              function  -> Assignment          instance (a)        # first parameter · 32 references in 17 files
+AddCriterion                            function  -> AssignmentCriterion static              # named in AssignmentCriterion's security · 17 references in 9 files
+AddOnce                                 function  -> Assignment          static              # names it most · 6 references in 1 file
+AddParticipant                          function  -> Assignment          instance (a)        # first parameter · 18 references in 12 files
+AnonymiseAssignment                     function  -> Assignment          instance (a)        # first parameter · 19 references in 8 files
+AssignmentMicros                        function  -> Assignment          static              # its users · 2 references in 1 file
+AssignmentScope                         function  -> Assignment          instance (a)        # first parameter · 4 references in 3 files
+AssignmentsNeedingAttention             function  -> Assignment          static              # returns its type · 2 references in 1 file
+AssignmentsOf                           function  -> Assignment          static              # returns its type · 3 references in 1 file
+AttachWork                              function  -> AssignmentWork      static              # named in AssignmentWork's security · 44 references in 15 files
+BlockWork                               function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 8 references in 6 files
+BranchesOf                              function  -> Assignment          instance (a)        # first parameter · 2 references in 2 files
+Byline                                  function  -> AssignmentWords     static              # pinned · 1 reference in 1 file
+CancelAssignment                        function  -> Assignment          instance (a)        # first parameter · 13 references in 9 files
+ChargedTo                               function  -> Assignment          instance (a)        # first parameter · 2 references in 2 files
+ChargedWorkOf                           function  -> Assignment          instance (a)        # first parameter · 2 references in 1 file
+Clip                                    function  -> AssignmentWords     static              # pinned · 48 references in 6 files
+CloseAssignmentAs                       function  -> Assignment          instance (a)        # named in Assignment's security · 6 references in 2 files
+CloseWork                               function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 25 references in 14 files
+CompleteAssignment                      function  -> Assignment          instance (a)        # first parameter · 45 references in 23 files
+CompletionOf                            function  -> Assignment          instance (a)        # first parameter · 12 references in 6 files
+ConditionsAt                            function  -> Assignment          instance (a)        # first parameter · 1 reference in 1 file
+ConditionsOf                            function  -> Assignment          instance (a)        # first parameter · 31 references in 10 files
+CostOf                                  function  -> Assignment          instance (a)        # first parameter · 26 references in 7 files
+CountWorkCost                           function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 11 references in 5 files
+CriterionOf                             function  -> Assignment          instance (a)        # first parameter · 31 references in 9 files
+DependenciesOf                          function  -> Assignment          instance (a)        # first parameter · 3 references in 3 files
+DependentsOf                            function  -> Assignment          instance (a)        # first parameter · 1 reference in 1 file
+DependsOnDeep                           function  -> Assignment          instance (from)     # first parameter · 1 reference in 1 file
+DoneFor                                 function  -> Assignment          instance (a)        # first parameter · 8 references in 5 files
+EraseWordsFromActivity                  function  -> AssignmentActivity  static              # named in AssignmentActivity's security · 5 references in 3 files
+FailAssignment                          function  -> Assignment          instance (a)        # first parameter · 3 references in 3 files
+FormerPersonWords                       function  -> AssignmentWords     static              # pinned · 5 references in 4 files
+IOversee                                function  -> Assignment          static              # pinned · 2 references in 1 file
+InChargeOf                              function  -> Assignment          instance (a)        # first parameter · 5 references in 4 files
+KindWords                               function  -> AssignmentWords     static              # pinned · 1 reference in 1 file
+LinkAssignments                         function  -> AssignmentLink      static              # named in AssignmentLink's security · 5 references in 3 files
+LinkTo                                  function  -> AssignmentSheet     static              # pinned · 5 references in 1 file
+MayEraseAssignments                     function  -> Assignment          static              # pinned · 1 reference in 1 file
+Me                                      function  -> Assignment          static              # pinned · 7 references in 5 files
+MeetCriterion                           function  -> AssignmentCriterion instance (criterion) # first parameter · 69 references in 18 files
+MoveAssignmentDeadline                  function  -> Assignment          instance (a)        # named in Assignment's security · 3 references in 2 files
+NameOf                                  function  -> AssignmentWords     static              # pinned · 23 references in 9 files
+NoteActivity                            function  -> Assignment          instance (a)        # first parameter · 30 references in 12 files
+NoteProgress                            function  -> Assignment          instance (a)        # first parameter · 11 references in 6 files
+NoteWorkActivity                        function  -> AssignmentWork      instance (work)     # first parameter · 7 references in 3 files
+OpenAssignment                          function  -> Assignment          static              # returns its type · 32 references in 23 files
+ProgressWork                            function  -> AssignmentWork      instance (work)     # first parameter · 2 references in 1 file
+RecordActivity                          function  -> Assignment          instance (a)        # first parameter · 26 references in 5 files
+RecordDone                              function  -> Assignment          instance (a)        # first parameter · 5 references in 4 files
+RemoveParticipant                       function  -> AssignmentParticipant static              # named in AssignmentParticipant's security · 7 references in 4 files
+ReopenAssignment                        function  -> Assignment          instance (a)        # named in Assignment's security · 15 references in 8 files
+ReopenCriterion                         function  -> AssignmentCriterion instance (criterion) # first parameter · 3 references in 2 files
+ReplacedAnyCase                         function  -> AssignmentWords     static              # pinned · 1 reference in 1 file
+RequireInCharge                         function  -> Assignment          instance (a)        # first parameter · 8 references in 2 files
+RequireOpen                             function  -> Assignment          instance (a)        # first parameter · 14 references in 4 files
+RequireOpenWork                         function  -> AssignmentWork      instance (work)     # first parameter · 3 references in 1 file
+RequireRoomIn                           function  -> Assignment          instance (a)        # first parameter · 2 references in 2 files
+RoleWords                               function  -> AssignmentWords     static              # pinned · 2 references in 1 file
+Scrubbed                                function  -> AssignmentWords     static              # pinned · 31 references in 1 file
+SeatBelow                               function  -> Assignment          instance (a)        # first parameter · 2 references in 1 file
+SeatParticipant                         function  -> AssignmentParticipant static              # named in AssignmentParticipant's security · 10 references in 1 file
+SetAssignmentBudget                     function  -> Assignment          instance (a)        # named in Assignment's security · 8 references in 5 files
+SetAssignmentOwner                      function  -> Assignment          instance (a)        # named in Assignment's security · 7 references in 4 files
+SetStalledAfter                         function  -> Assignment          instance (a)        # named in Assignment's security · 1 reference in 1 file
+SettleCriterion                         function  -> AssignmentCriterion instance (criterion) # named in AssignmentCriterion's security · 10 references in 1 file
+SheetOf                                 function  -> AssignmentSheet     static              # pinned · 7 references in 5 files
+SpanWords                               function  -> AssignmentWords     static              # pinned · 1 reference in 1 file
+StalledAfterOf                          function  -> Assignment          instance (a)        # first parameter · 1 reference in 1 file
+StateTone                               function  -> AssignmentWords     static              # pinned · 1 reference in 1 file
+StateWords                              function  -> AssignmentWords     static              # pinned · 4 references in 3 files
+TakePersonOffAssignment                 function  -> Assignment          instance (a)        # first parameter · 25 references in 8 files
+TouchWork                               function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 2 references in 2 files
+UnblockWork                             function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 3 references in 2 files
+Uncapped                                function  -> Assignment          static              # its users · 1 reference in 1 file
+UnlinkAssignments                       function  -> AssignmentLink      static              # named in AssignmentLink's security · 1 reference in 1 file
+UpdateWork                              function  -> AssignmentWork      instance (work)     # named in AssignmentWork's security · 9 references in 4 files
+WhenWords                               function  -> AssignmentWords     static              # pinned · 9 references in 3 files
+WhyNotMoving                            function  -> Assignment          instance (a)        # first parameter · 2 references in 1 file
+WorkOf                                  function  -> Assignment          instance (a)        # first parameter · 48 references in 16 files
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+ActivityKind                            enum      -> model/ActivityKind.osy  # from model/Activity.osy
+AssignmentActivity                      entity    -> model/AssignmentActivity.osy # from model/Activity.osy
+ActivityNote                            class     -> model/ActivityNote.osy  # from model/Activity.osy
+BranchClock                             class     -> model/BranchClock.osy   # from model/Activity.osy
+ActivityLine                            class     -> model/ActivityLine.osy  # from model/Activity.osy
+AssignmentState                         enum      -> model/AssignmentState.osy # from model/Assignment.osy
+ParticipantRole                         enum      -> model/ParticipantRole.osy # from model/Assignment.osy
+AssignmentParticipant                   entity    -> model/AssignmentParticipant.osy # from model/Assignment.osy
+NewAssignment                           class     -> model/NewAssignment.osy # from model/Assignment.osy
+AssignmentConditions                    class     -> model/AssignmentConditions.osy # from model/Conditions.osy
+AssignmentCost                          class     -> model/AssignmentCost.osy # from model/Cost.osy
+Assignments                             class     -> model/Assignments.osy   # from model/Cost.osy
+CriterionState                          enum      -> model/CriterionState.osy # from model/Criteria.osy
+AssignmentCriterion                     entity    -> model/AssignmentCriterion.osy # from model/Criteria.osy
+CriterionSettling                       class     -> model/CriterionSettling.osy # from model/Criteria.osy
+Completion                              class     -> model/Completion.osy    # from model/Criteria.osy
+ErasesAssignments                       policy    -> model/ErasesAssignments.osy # from model/Erasure.osy
+AssignmentErased                        class     -> model/AssignmentErased.osy # from model/Erasure.osy
+AssignmentScrub                         class     -> model/AssignmentScrub.osy # from model/Erasure.osy
+AssignmentOpened                        class     -> model/AssignmentOpened.osy # from model/Events.osy
+AssignmentCompleted                     class     -> model/AssignmentCompleted.osy # from model/Events.osy
+AssignmentCancelled                     class     -> model/AssignmentCancelled.osy # from model/Events.osy
+AssignmentFailed                        class     -> model/AssignmentFailed.osy # from model/Events.osy
+AssignmentReopened                      class     -> model/AssignmentReopened.osy # from model/Events.osy
+AssignmentCriterionMet                  class     -> model/AssignmentCriterionMet.osy # from model/Events.osy
+AssignmentCriterionReopened             class     -> model/AssignmentCriterionReopened.osy # from model/Events.osy
+AssignmentExceptionAccepted             class     -> model/AssignmentExceptionAccepted.osy # from model/Events.osy
+AssignmentWorkClosed                    class     -> model/AssignmentWorkClosed.osy # from model/Events.osy
+LinkKind                                enum      -> model/LinkKind.osy      # from model/Links.osy
+AssignmentLink                          entity    -> model/AssignmentLink.osy # from model/Links.osy
+OpensAssignments                        policy    -> model/OpensAssignments.osy # from model/Setup.osy
+OverseesAssignments                     policy    -> model/OverseesAssignments.osy # from model/Setup.osy
+AcceptsAssignmentExceptions             policy    -> model/AcceptsAssignmentExceptions.osy # from model/Setup.osy
+AssignmentsSetup                        class     -> model/AssignmentsSetup.osy # from model/Setup.osy
+AssignmentRefused                       class     -> model/AssignmentRefused.osy # from model/Setup.osy
+CriteriaUnmet                           class     -> model/CriteriaUnmet.osy # from model/Setup.osy
+AssignmentClosed                        class     -> model/AssignmentClosed.osy # from model/Setup.osy
+AssignmentBudgetSpent                   class     -> model/AssignmentBudgetSpent.osy # from model/Setup.osy
+CriterionLine                           class     -> model/CriterionLine.osy # from model/Sheet.osy
+WorkLine                                class     -> model/WorkLine.osy      # from model/Sheet.osy
+PersonLine                              class     -> model/PersonLine.osy    # from model/Sheet.osy
+LinkLine                                class     -> model/LinkLine.osy      # from model/Sheet.osy
+AssignmentSheet                         class     -> model/AssignmentSheet.osy # from model/Sheet.osy
+AssignmentPanel                         component -> model/AssignmentPanel.osy # from model/View.osy
+AssignmentView                          component -> model/AssignmentView.osy # from model/View.osy
+AssignmentOutcome                       component -> model/AssignmentOutcome.osy # from model/View.osy
+AssignmentCriteria                      component -> model/AssignmentCriteria.osy # from model/View.osy
+AssignmentStanding                      component -> model/AssignmentStanding.osy # from model/View.osy
+AssignmentWorkList                      component -> model/AssignmentWorkList.osy # from model/View.osy
+AssignmentLinks                         component -> model/AssignmentLinks.osy # from model/View.osy
+AssignmentCostLine                      component -> model/AssignmentCostLine.osy # from model/View.osy
+AssignmentPeople                        component -> model/AssignmentPeople.osy # from model/View.osy
+AssignmentActions                       component -> model/AssignmentActions.osy # from model/View.osy
+AssignmentHistory                       component -> model/AssignmentHistory.osy # from model/View.osy
+CriterionRow                            component -> model/CriterionRow.osy  # from model/View.osy
+ReasonRow                               component -> model/ReasonRow.osy     # from model/View.osy
+WorkRow                                 component -> model/WorkRow.osy       # from model/View.osy
+ActivityRow                             component -> model/ActivityRow.osy   # from model/View.osy
+WorkKind                                enum      -> model/WorkKind.osy      # from model/Work.osy
+WorkState                               enum      -> model/WorkState.osy     # from model/Work.osy
+AssignmentWork                          entity    -> model/AssignmentWork.osy # from model/Work.osy
+WorkAttachment                          class     -> model/WorkAttachment.osy # from model/Work.osy
+WorkUpdate                              class     -> model/WorkUpdate.osy    # from model/Work.osy
+
+## stays
+AcceptsAssignmentExceptions             policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+ActivityKind                            enum      # an enum keeps its name and place (it may type a stored field)
+ActivityLine                            class     # kept a type of its own: your `keep` line
+ActivityNote                            class     # kept a type of its own: your `keep` line
+ActivityRow                             component # a type of its own
+Assignment                              entity    # a type of its own
+AssignmentActions                       component # a type of its own
+AssignmentActivity                      entity    # a type of its own
+AssignmentBudgetSpent                   class     # kept a type of its own: your `keep` line
+AssignmentCancelled                     class     # a class with behaviour stays its own type
+AssignmentClosed                        class     # kept a type of its own: your `keep` line
+AssignmentCompleted                     class     # a class with behaviour stays its own type
+AssignmentConditions                    class     # a class with behaviour stays its own type
+AssignmentCost                          class     # kept a type of its own: your `keep` line
+AssignmentCostLine                      component # a type of its own
+AssignmentCriteria                      component # a type of its own
+AssignmentCriterion                     entity    # a type of its own
+AssignmentCriterionMet                  class     # a class with behaviour stays its own type
+AssignmentCriterionReopened             class     # a class with behaviour stays its own type
+AssignmentErased                        class     # its full name is a stored key — every event raised keeps `Osysharp.Assignments.AssignmentErased`, and its webhook name is made from it — and no migration line renames one
+AssignmentExceptionAccepted             class     # a class with behaviour stays its own type
+AssignmentFailed                        class     # a class with behaviour stays its own type
+AssignmentHistory                       component # a type of its own
+AssignmentLink                          entity    # a type of its own
+AssignmentLinks                         component # a type of its own
+AssignmentOpened                        class     # a class with behaviour stays its own type
+AssignmentOutcome                       component # a type of its own
+AssignmentPanel                         component # a type of its own
+AssignmentParticipant                   entity    # a type of its own
+AssignmentPeople                        component # a type of its own
+AssignmentRefused                       class     # kept a type of its own: your `keep` line
+AssignmentReopened                      class     # a class with behaviour stays its own type
+AssignmentScrub                         class     # kept a type of its own: your `keep` line
+AssignmentSheet                         class     # a class the plan gives members stays its own type
+AssignmentStanding                      component # a type of its own
+AssignmentState                         enum      # an enum keeps its name and place (it may type a stored field)
+AssignmentView                          component # a type of its own
+AssignmentWords                         class     # a class with behaviour stays its own type
+AssignmentWork                          entity    # a type of its own
+AssignmentWorkClosed                    class     # a class with behaviour stays its own type
+AssignmentWorkList                      component # a type of its own
+Assignments                             class     # a class with behaviour stays its own type
+AssignmentsSetup                        class     # its full name is a stored key — `Osysharp.Assignments.AssignmentsSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+BranchClock                             class     # kept a type of its own: your `keep` line
+Completion                              class     # kept a type of its own: your `keep` line
+CriteriaUnmet                           class     # kept a type of its own: your `keep` line
+CriterionLine                           class     # kept a type of its own: your `keep` line
+CriterionRow                            component # a type of its own
+CriterionSettling                       class     # kept a type of its own: your `keep` line
+CriterionState                          enum      # an enum keeps its name and place (it may type a stored field)
+ErasesAssignments                       policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+LinkKind                                enum      # an enum keeps its name and place (it may type a stored field)
+LinkLine                                class     # kept a type of its own: your `keep` line
+NewAssignment                           class     # kept a type of its own: your `keep` line
+OpensAssignments                        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+OverseesAssignments                     policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+ParticipantRole                         enum      # an enum keeps its name and place (it may type a stored field)
+PersonLine                              class     # kept a type of its own: your `keep` line
+ReasonRow                               component # a type of its own
+WorkAttachment                          class     # kept a type of its own: your `keep` line
+WorkKind                                enum      # an enum keeps its name and place (it may type a stored field)
+WorkLine                                class     # kept a type of its own: your `keep` line
+WorkRow                                 component # a type of its own
+WorkState                               enum      # an enum keeps its name and place (it may type a stored field)
+WorkUpdate                              class     # kept a type of its own: your `keep` line
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+AddOnce
+AssignmentMicros
+ChargedWorkOf
+ConditionsAt
+IOversee
+LinkTo
+ReplacedAnyCase
+RequireOpenWork
+SeatBelow
+StalledAfterOf
+Uncapped
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+AssignmentActions                       # drawn only by AssignmentView
+CriterionRow                            # drawn only by AssignmentCriteria
+ReasonRow                               # drawn only by AssignmentStanding
+ActivityRow                             # drawn only by AssignmentHistory
+
+## pins
+pin ACompletedAssignmentMeetsWhatWaitsOnIt -> AssignmentCriterion
+pin AReopenedAssignmentUnmeetsWhatItMet -> AssignmentCriterion
+pin Byline -> AssignmentWords
+pin Clip -> AssignmentWords
+pin FormerPersonWords -> AssignmentWords
+pin IOversee -> Assignment
+pin KindWords -> AssignmentWords
+pin LinkTo -> AssignmentSheet
+pin MayEraseAssignments -> Assignment
+pin Me -> Assignment
+pin NameOf -> AssignmentWords
+pin ReplacedAnyCase -> AssignmentWords
+pin RoleWords -> AssignmentWords
+pin Scrubbed -> AssignmentWords
+pin SheetOf -> AssignmentSheet
+pin SpanWords -> AssignmentWords
+pin StateTone -> AssignmentWords
+pin StateWords -> AssignmentWords
+pin WhenWords -> AssignmentWords
+keep ActivityLine
+keep ActivityNote
+keep AssignmentBudgetSpent
+keep AssignmentClosed
+keep AssignmentCost
+keep AssignmentRefused
+keep AssignmentScrub
+keep BranchClock
+keep Completion
+keep CriteriaUnmet
+keep CriterionLine
+keep CriterionSettling
+keep LinkLine
+keep NewAssignment
+keep PersonLine
+keep WorkAttachment
+keep WorkLine
+keep WorkUpdate
+private AddOnce
+private AssignmentMicros
+internal Byline
+private ChargedWorkOf
+internal ConditionsAt
+internal DependsOnDeep
+private IOversee
+internal KindWords
+private LinkTo
+internal Me
+private ReplacedAnyCase
+internal RequireInCharge
+internal RequireOpen
+private RequireOpenWork
+internal RoleWords
+internal Scrubbed
+private SeatBelow
+internal SpanWords
+private StalledAfterOf
+internal StateTone
+internal StateWords
+private Uncapped
+internal WhenWords
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+ACompletedAssignmentMeetsWhatWaitsOnIt  AssignmentCriterion.ACompletedAssignmentMeetsWhatWaitsOnIt  AssignmentCriterion.ACompletedAssignmentMeetsWhatWaitsOnIt
+AReopenedAssignmentUnmeetsWhatItMet     AssignmentCriterion.AReopenedAssignmentUnmeetsWhatItMet     AssignmentCriterion.AReopenedAssignmentUnmeetsWhatItMet
+AcceptException                         criterion.AcceptException                                   criterion.AcceptException
+ActivityOf                              a.ActivityOf                                                a.RecentActivity                                            # yours
+AddCriterion                            AssignmentCriterion.AddCriterion                            AssignmentCriterion.Declare                                 # yours
+AddOnce                                 Assignment.AddOnce                                          Assignment.AddOnce
+AddParticipant                          a.AddParticipant                                            a.Involve                                                   # yours
+AnonymiseAssignment                     a.AnonymiseAssignment                                       a.Anonymise                                                 # needs a name: one word (candidate `Anonymise`); yours
+AssignmentMicros                        Assignment.AssignmentMicros                                 Assignment.Micros                                           # needs a name: one word (candidate `Micros`); yours
+AssignmentScope                         a.AssignmentScope                                           a.ModelScope                                                # needs a name: the name of a field of its home (`Scope`); yours
+AssignmentsNeedingAttention             Assignment.NeedingAttention                                 Assignment.NeedingAttention
+AssignmentsOf                           Assignment.AssignmentsOf                                    Assignment.Involving                                        # needs a name: a lone preposition (`Of`); yours
+AttachWork                              AssignmentWork.AttachWork                                   AssignmentWork.Attach                                       # yours
+BlockWork                               work.BlockWork                                              work.Block                                                  # yours
+BranchesOf                              a.BranchesOf                                                a.Branches                                                  # yours
+Byline                                  AssignmentWords.Byline                                      AssignmentWords.Byline
+CancelAssignment                        a.CancelAssignment                                          a.Cancel                                                    # needs a name: one word (candidate `Cancel`); yours
+ChargedTo                               a.ChargedTo                                                 a.ModelCall                                                 # yours
+ChargedWorkOf                           a.ChargedWorkOf                                             a.ChargedWork                                               # yours
+Clip                                    AssignmentWords.Clip                                        AssignmentWords.Clip
+CloseAssignmentAs                       a.CloseAs                                                   a.CloseAs
+CloseWork                               work.CloseWork                                              work.Close                                                  # yours
+CompleteAssignment                      a.CompleteAssignment                                        a.Complete                                                  # needs a name: one word (candidate `Complete`); yours
+CompletionOf                            a.CompletionOf                                              a.CanComplete                                               # yours
+ConditionsAt                            a.ConditionsAt                                              a.ConditionsAt
+ConditionsOf                            a.ConditionsOf                                              a.Conditions                                                # yours
+CostOf                                  a.CostOf                                                    a.Cost                                                      # yours
+CountWorkCost                           work.CountWorkCost                                          work.CountCost                                              # yours
+CriterionOf                             a.CriterionOf                                               a.CriterionKeyed                                            # yours
+DependenciesOf                          a.DependenciesOf                                            a.Dependencies                                              # yours
+DependentsOf                            a.DependentsOf                                              a.Dependents                                                # yours
+DependsOnDeep                           from.DependsOnDeep                                          from.DependsOnDeep
+DoneFor                                 a.DoneFor                                                   a.DoneFor
+EraseWordsFromActivity                  AssignmentActivity.EraseWordsFromActivity                   AssignmentActivity.EraseWords                               # yours
+FailAssignment                          a.FailAssignment                                            a.Fail                                                      # needs a name: one word (candidate `Fail`); yours
+FormerPersonWords                       AssignmentWords.FormerPersonWords                           AssignmentWords.FormerPerson                                # yours
+IOversee                                Assignment.IOversee                                         Assignment.CallerOversees                                   # yours
+InChargeOf                              a.InChargeOf                                                a.CallerIsInCharge                                          # yours
+KindWords                               AssignmentWords.KindWords                                   AssignmentWords.Kind                                        # yours
+LinkAssignments                         AssignmentLink.LinkAssignments                              AssignmentLink.Link                                         # needs a name: another type's name (`Assignments`); yours
+LinkTo                                  AssignmentSheet.LinkTo                                      AssignmentSheet.LinkTo
+MayEraseAssignments                     Assignment.MayErase                                         Assignment.CallerMayErase                                   # yours
+Me                                      Assignment.Me                                               Assignment.Me
+MeetCriterion                           criterion.MeetCriterion                                     criterion.Meet                                              # yours
+MoveAssignmentDeadline                  a.MoveDeadline                                              a.MoveDeadline
+NameOf                                  AssignmentWords.NameOf                                      AssignmentWords.NameOf
+NoteActivity                            a.NoteActivity                                              a.NoteActivity
+NoteProgress                            a.NoteProgress                                              a.NoteProgress
+NoteWorkActivity                        work.NoteWorkActivity                                       work.NoteActivity                                           # yours
+OpenAssignment                          Assignment.OpenAssignment                                   Assignment.Open                                             # needs a name: one word (candidate `Open`); yours
+ProgressWork                            work.ProgressWork                                           work.NoteProgress                                           # yours
+RecordActivity                          a.RecordActivity                                            a.RecordActivity
+RecordDone                              a.RecordDone                                                a.RecordDone
+RemoveParticipant                       AssignmentParticipant.RemoveParticipant                     AssignmentParticipant.Dismiss                               # yours
+ReopenAssignment                        a.ReopenAssignment                                          a.Reopen                                                    # needs a name: one word (candidate `Reopen`); yours
+ReopenCriterion                         criterion.ReopenCriterion                                   criterion.Reopen                                            # yours
+ReplacedAnyCase                         AssignmentWords.ReplacedAnyCase                             AssignmentWords.ReplacedAnyCase
+RequireInCharge                         a.RequireInCharge                                           a.RequireInCharge
+RequireOpen                             a.RequireOpen                                               a.RequireOpen
+RequireOpenWork                         work.RequireOpenWork                                        work.RequireOpen                                            # yours
+RequireRoomIn                           a.RequireRoomIn                                             a.RequireRoom                                               # yours
+RoleWords                               AssignmentWords.RoleWords                                   AssignmentWords.Role                                        # yours
+Scrubbed                                AssignmentWords.Scrubbed                                    AssignmentWords.Scrubbed
+SeatBelow                               a.SeatBelow                                                 a.SeatBelow
+SeatParticipant                         AssignmentParticipant.SeatParticipant                       AssignmentParticipant.Seat                                  # yours
+SetAssignmentBudget                     a.SetBudget                                                 a.SetBudget
+SetAssignmentOwner                      a.SetOwner                                                  a.SetOwner
+SetStalledAfter                         a.SetStalledAfter                                           a.SetStalledAfter
+SettleCriterion                         criterion.SettleCriterion                                   criterion.Settle                                            # yours
+SheetOf                                 AssignmentSheet.SheetOf                                     AssignmentSheet.Load                                        # needs a name: a lone preposition (`Of`); yours
+SpanWords                               AssignmentWords.SpanWords                                   AssignmentWords.Span                                        # yours
+StalledAfterOf                          a.StalledAfterOf                                            a.StalledAfter                                              # yours
+StateTone                               AssignmentWords.StateTone                                   AssignmentWords.Tone                                        # yours
+StateWords                              AssignmentWords.StateWords                                  AssignmentWords.State                                       # yours
+TakePersonOffAssignment                 a.TakePersonOff                                             a.TakePersonOff
+TouchWork                               work.TouchWork                                              work.Touch                                                  # yours
+UnblockWork                             work.UnblockWork                                            work.Unblock                                                # yours
+Uncapped                                Assignment.Uncapped                                         Assignment.Uncapped
+UnlinkAssignments                       AssignmentLink.UnlinkAssignments                            AssignmentLink.Unlink                                       # yours
+UpdateWork                              work.UpdateWork                                             work.Change                                                 # yours
+WhenWords                               AssignmentWords.WhenWords                                   AssignmentWords.When                                        # yours
+WhyNotMoving                            a.WhyNotMoving                                              a.WhyNotMoving
+WorkOf                                  a.WorkOf                                                    a.WorkKeyed                                                 # yours
+
+# After the apply, by hand (judge-1143, A3): Assignments.Complete(a, prompt, purpose) -> a.Ask(prompt, purpose), beside a.ModelCall;
+# the class Assignments, named like its namespace and with a verb that read as closing the assignment, is gone.

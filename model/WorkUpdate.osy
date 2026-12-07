@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Identity;
+
+/// What changes on a piece of work while it is open. A member left null is left as it is.
+public class WorkUpdate {
+  public string? Title;
+  public Guid? Subject;
+  public string? SubjectType;
+  public Principal? WaitingOn;
+  /// Nobody in particular has the next step any more.
+  public bool NobodyWaitedOn = false;
+  public string? WaitingFor;
+  public DateTime? DueAt;
+  /// Why its date moves — required when `DueAt` is given.
+  public string Why = "";
+}

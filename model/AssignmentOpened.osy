@@ -1,0 +1,10 @@
+namespace Osysharp.Assignments;
+
+// What happens to an assignment, told as events. Hear one with `[On]`: `[On] void TellTheOwner(AssignmentReopened e) { … }`.
+
+/// Somebody asked for a piece of work.
+[Event("Assignment opened")]
+public sealed class AssignmentOpened {
+  public Assignment Assignment;
+  public override string Sentence() { return $"“{Assignment.Title}” was opened."; }
+}

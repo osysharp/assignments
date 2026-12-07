@@ -1,0 +1,8 @@
+namespace Osysharp.Assignments;
+
+/// One branch of an assignment: when anything last happened on it, and when something was last established.
+public class BranchClock {
+  public string Branch = "";
+  public DateTime LastActivityAt;
+  public DateTime? LastProgressAt;
+}

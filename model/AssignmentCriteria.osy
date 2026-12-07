@@ -1,0 +1,24 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// What done means: each criterion, whether it is met and by what, and how many are.
+[Composable]
+public component AssignmentCriteria(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 2, label: "What done means") {
+      Row(gap: 2, align: Align.Center) {
+        SectionLabel("What done means");
+        Spacer();
+        Text(sheet.Met + " of " + sheet.Criteria.Count + " met", fontSize: FontSize.Caption, color: Colors.TextMuted,
+             fontVariant: FontVariant.TabularNums);
+      }
+      if (sheet.Criteria.Count == 0) {
+        Text("Nothing says what done means yet. It cannot be completed until something does.", fontSize: FontSize.Label, color: Colors.TextMuted);
+      }
+      Stack(gap: 0, role: UiRole.List, label: "Criteria") {
+        foreach (var c in sheet.Criteria) { CriterionRow(c); }
+      }
+    }
+  }
+}

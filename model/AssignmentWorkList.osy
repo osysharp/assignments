@@ -1,0 +1,17 @@
+namespace Osysharp.Assignments;
+
+using Osysharp.Ui;
+
+/// The work attached to it: each piece with where it stands and what it cost.
+[Composable]
+public component AssignmentWorkList(AssignmentSheet sheet) {
+  render {
+    Stack(gap: 2, label: "Work") {
+      SectionLabel("Work attached");
+      if (sheet.Work.Count == 0) { Text("Nothing is attached to it.", fontSize: FontSize.Label, color: Colors.TextMuted); }
+      Stack(gap: 0, role: UiRole.List, label: "Attached work") {
+        foreach (var w in sheet.Work) { WorkRow(w); }
+      }
+    }
+  }
+}
