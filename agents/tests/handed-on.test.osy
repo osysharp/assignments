@@ -49,7 +49,7 @@ void work_an_agent_hands_on_is_attached_to_the_same_assignment_and_counted_once(
     Assert.Equal(1200, pieces[0].CostMicros);
     Assert.Equal(0, pieces[1].CostMicros);
     Assert.Equal(800, handedOn.SpentMicros);
-    Assert.Equal(1200, CostOf(a).TotalMicros);
+    Assert.Equal(1200, a.Cost().TotalMicros);
     // Every call of the tree was charged to the case as it was made, and held to what the case may spend.
     Assert.Equal(handedOn.ChargedTo, AgentTask.Single(t => t.Id == leading).ChargedTo);
     Assert.Contains("assignment:", handedOn.ChargedTo);

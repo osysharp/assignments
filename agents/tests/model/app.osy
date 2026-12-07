@@ -104,11 +104,11 @@ public List<string> TrackParcel(ShopOrder order) {
 [Action("Refund the order")]
 public string RefundOrder(ShopOrder order, string reason) {
   var theCase = DeliveryCase.Single(c => c.Order == order).Assignment;
-  var done = DoneFor(theCase, "refund:" + order.Number);
+  var done = theCase.DoneFor("refund:" + order.Number);
   if (done != null) { return "Already refunded: " + done!.Result; }
   order.Status = OrderStatus.Refunded;
   order.Refunds = order.Refunds + 1;
-  RecordDone(theCase, "refund:" + order.Number, "Refund order " + order.Number, $"{order.Total} EUR refunded: {reason}", order.Id, "ShopOrder");
+  theCase.RecordDone("refund:" + order.Number, "Refund order " + order.Number, $"{order.Total} EUR refunded: {reason}", order.Id, "ShopOrder");
   return $"Refunded {order.Total} EUR.";
 }
 
@@ -203,7 +203,7 @@ public class CaseLead : Agent {
 
 /// Put the case lead on a case, and have it lead: its work — and the work it hands on — is the case's.
 public AgentOutcome<DeliveryFinding> Lead(DeliveryCase c, bool withTheResolver = true) {
-  AddParticipant(c.Assignment, Agents.Of<CaseLead>().Actor, ParticipantRole.Assignee);
+  c.Assignment.Involve(Agents.Of<CaseLead>().Actor, ParticipantRole.Assignee);
   if (!withTheResolver) { RemoveResolverFrom(c); }
   UnitOfWork.Commit();
   return await AssignedWork.Do(c.Assignment, Agents.Of<CaseLead>(), new LeadTheCase(), c.Order, key: "lead",
@@ -213,20 +213,20 @@ public AgentOutcome<DeliveryFinding> Lead(DeliveryCase c, bool withTheResolver =
 /// Take the resolver off a case: it is no longer one of those who act on it.
 public void RemoveResolverFrom(DeliveryCase c) {
   var resolver = Agents.Of<Resolver>().Actor;
-  foreach (var p in AssignmentParticipant.Where(x => x.Assignment == c.Assignment && x.Person == resolver).ToList()) { RemoveParticipant(c.Assignment, p.Person); }
+  foreach (var p in AssignmentParticipant.Where(x => x.Assignment == c.Assignment && x.Person == resolver).ToList()) { AssignmentParticipant.Dismiss(c.Assignment, p.Person); }
 }
 
 /// "My order has not arrived." The customer opens the case; support owns it; the agent is on it.
 public DeliveryCase ReportMissing(ShopOrder order, Person owner, string need, DateTime wantedBy) {
-  var a = OpenAssignment(new NewAssignment {
+  var a = Assignment.Open(new NewAssignment {
     Title = "Order " + order.Number + " has not arrived",
     Goal = "The customer has the order, or their money back. " + need,
     Scope = "This order only. A replacement or a refund up to the order's total.",
     Owner = owner, Assignees = [Agents.Of<Resolver>().Actor], DueAt = wantedBy, Budget = 0.05m,
     Process = "delivery-resolution", ProcessVersion = "1",
   });
-  AddCriterion(a, "The parcel is delivered or the order is refunded", key: "resolved");
-  AddCriterion(a, "The customer has been told the outcome", key: "told");
+  AssignmentCriterion.Declare(a, "The parcel is delivered or the order is refunded", key: "resolved");
+  AssignmentCriterion.Declare(a, "The customer has been told the outcome", key: "told");
   return new DeliveryCase { Order = order, Assignment = a };
 }
 
@@ -251,7 +251,7 @@ public AgentOutcome<DeliveryFinding> Glance(DeliveryCase c) {
 public void AskCustomer(DeliveryCase c, string question, DateTime by) {
   var a = c.Assignment;
   AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Asked the customer", Content = question, Source = new ItemSource { From = "Sent by mail" } });
-  AttachWork(a, new WorkAttachment {
+  AssignmentWork.Attach(a, new WorkAttachment {
     Kind = WorkKind.Request, Key = "ask-customer", Title = "Ask the customer: " + question, WaitingOn = c.Order.Customer,
     WaitingFor = "their answer", DueAt = by,
   });
@@ -261,9 +261,9 @@ public void AskCustomer(DeliveryCase c, string question, DateTime by) {
 public void CustomerAnswers(DeliveryCase c, string answer) {
   var a = c.Assignment;
   var said = AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Key = "customer-answer", Title = "The customer's answer", Content = answer, Source = new ItemSource { From = "The customer, through their case page" } });
-  var wait = WorkOf(a, "ask-customer");
-  if (wait != null) { CloseWork(wait!, WorkState.Done, "The customer answered."); }
-  NoteProgress(a, "The customer answered: " + answer, said.Id, "RepositoryItem");
+  var wait = a.WorkKeyed("ask-customer");
+  if (wait != null) { wait!.Close(WorkState.Done, "The customer answered."); }
+  a.NoteProgress("The customer answered: " + answer, said.Id, "RepositoryItem");
 }
 
 /// Record the decision, and that the case is resolved by it.
@@ -271,32 +271,32 @@ public void DecideRefund(DeliveryCase c, string why) {
   var a = c.Assignment;
   var decision = AddItem(a, new NewItem { Kind = ItemKind.Decision, Key = "decision", Title = "Refund in full", Content = why });
   AcceptItem(decision, "Within what support may refund.");
-  MeetWith(CriterionOf(a, "resolved"), decision, "Refunded in full");
+  MeetWith(a.CriterionKeyed("resolved"), decision, "Refunded in full");
 }
 
 /// Tell the customer how it ended.
 public void TellCustomer(DeliveryCase c, string message) {
   var a = c.Assignment;
   var letter = AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Told the customer", Content = message, Source = new ItemSource { From = "Sent by mail" } });
-  MeetWith(CriterionOf(a, "told"), letter, "Told by mail");
+  MeetWith(a.CriterionKeyed("told"), letter, "Told by mail");
 }
 
 /// Close the case, with a summary a model wrote — charged to the case.
 public void CloseCase(DeliveryCase c) {
   var a = c.Assignment;
-  var summary = await Assignments.Complete(a, "Summarise how this delivery case ended: " + a.Goal, "closing summary");
-  CompleteAssignment(a, summary, obligations: "Watch that the refund reaches the customer's bank.");
+  var summary = await a.Ask("Summarise how this delivery case ended: " + a.Goal, "closing summary");
+  a.Complete(summary, obligations: "Watch that the refund reaches the customer's bank.");
 }
 
 /// Call a case off — in a unit of work of its own, as somebody else's request would be.
 [Server, CommitsAlone]
 public void CallCaseOff(Guid id, string why) {
-  CancelAssignment(DeliveryCase.Single(c => c.Id == id).Assignment, why);
+  DeliveryCase.Single(c => c.Id == id).Assignment.Cancel(why);
 }
 
 /// What a case has been charged so far, in millionths of a dollar — read where it is stored.
 [Server, CommitsAlone]
-public long CaseCost(Guid id) { return CostOf(DeliveryCase.Single(c => c.Id == id).Assignment).TotalMicros; }
+public long CaseCost(Guid id) { return DeliveryCase.Single(c => c.Id == id).Assignment.Cost().TotalMicros; }
 
 // ── what the shop hears ─────────────────────────────────────────────────────────────────────────────────────────────
 

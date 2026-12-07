@@ -1,0 +1,114 @@
+# restructure.plan — Osysharp.Assignments.Agents
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 20 declarations: 19 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 1 stay.
+# names: 3 renamed, 0 need a name, 16 keep theirs.
+
+## dependents — 6 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../assignments-allocations/tests   app
+../assignments-work-queues/tests   app
+../human-requests-processes/tests  app
+../privacy-agents/tests            app
+../work-repositories-agents        package
+../work-repositories-agents/tests  app
+
+## docs — 1 page read, 2 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+README.md
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# model/AgentWork.osy:45: Charged
+
+## homes — name, kind, home, as; why; how many references name it
+ACalledOffAssignmentCallsOffItsAgents  function  -> AssignedWork        static              # pinned · used by [On] AssignmentCancelled
+AgentWorkStart                         class     -> AssignedWork        nested class        # its users · 6 references in 1 file
+AttachedWorkIsSettledWhenItFails       function  -> AssignedWork        static              # pinned · used by [On] AgentTaskFailed
+AttachedWorkIsSettledWhenItFinishes    function  -> AssignedWork        static              # pinned · used by [On] AgentTaskFinished
+AttachedWorkIsSettledWhenItIsStopped   function  -> AssignedWork        static              # pinned · used by [On] AgentTaskStopped
+BeginAgentWork                         function  -> AssignedWork        static              # returns its type · 1 reference in 1 file
+Charged                                function  -> AssignedWork        static              # returns its type · 2 references in 1 file
+Clip                                   function  -> AssignedWork        static              # pinned · 1 reference in 1 file
+CostToCount                            function  -> AssignedWork        static              # its users · 1 reference in 1 file
+EndAgentWork                           function  -> AssignedWork        static              # its users · 1 reference in 1 file
+HandedOnWorkIsAttachedToo              function  -> AssignedWork        static              # pinned · used by [On] AgentTaskStarted
+NoteAgentWorkOpened                    function  -> AssignedWork        static              # its users · 2 references in 1 file
+ResultWords                            function  -> AssignedWork        static              # its users · 2 references in 1 file
+SettleAttached                         function  -> AssignedWork        static              # pinned · 3 references in 1 file
+SettleWork                             function  -> AssignedWork        static              # its users · 2 references in 1 file
+SkillWords                             function  -> AssignedWork        static              # pinned · 1 reference in 1 file
+StateOf                                function  -> AssignedWork        static              # its users · 2 references in 1 file
+StillGoing                             function  -> AssignedWork        static              # its users · 3 references in 1 file
+WasChargedTo                           function  -> AssignedWork        static              # its users · 2 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+AssignedWork                           class     -> model/AssignedWork.osy  # from model/AgentWork.osy
+
+## stays
+AssignedWork                           class     # a class with behaviour stays its own type
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+Charged
+Clip
+CostToCount
+ResultWords
+SettleAttached
+SettleWork
+SkillWords
+StateOf
+StillGoing
+WasChargedTo
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+
+## pins
+pin ACalledOffAssignmentCallsOffItsAgents -> AssignedWork
+pin AttachedWorkIsSettledWhenItFails -> AssignedWork
+pin AttachedWorkIsSettledWhenItFinishes -> AssignedWork
+pin AttachedWorkIsSettledWhenItIsStopped -> AssignedWork
+pin Clip -> AssignedWork
+pin HandedOnWorkIsAttachedToo -> AssignedWork
+pin SettleAttached -> AssignedWork
+pin SkillWords -> AssignedWork
+private Charged
+private Clip
+private CostToCount
+private ResultWords
+private SettleAttached
+private SettleWork
+private SkillWords
+private StateOf
+private StillGoing
+private WasChargedTo
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+ACalledOffAssignmentCallsOffItsAgents  AssignedWork.ACalledOffAssignmentCallsOffItsAgents  AssignedWork.ACalledOffAssignmentCallsOffItsAgents
+AgentWorkStart                         AssignedWork.AgentWorkStart                         AssignedWork.AgentWorkStart
+AttachedWorkIsSettledWhenItFails       AssignedWork.AttachedWorkIsSettledWhenItFails       AssignedWork.AttachedWorkIsSettledWhenItFails
+AttachedWorkIsSettledWhenItFinishes    AssignedWork.AttachedWorkIsSettledWhenItFinishes    AssignedWork.AttachedWorkIsSettledWhenItFinishes
+AttachedWorkIsSettledWhenItIsStopped   AssignedWork.AttachedWorkIsSettledWhenItIsStopped   AssignedWork.AttachedWorkIsSettledWhenItIsStopped
+BeginAgentWork                         AssignedWork.BeginAgentWork                         AssignedWork.Begin                                  # yours
+Charged                                AssignedWork.Charged                                AssignedWork.Charged
+Clip                                   AssignedWork.Clip                                   AssignedWork.Clip
+CostToCount                            AssignedWork.CostToCount                            AssignedWork.CostToCount
+EndAgentWork                           AssignedWork.EndAgentWork                           AssignedWork.End                                    # yours
+HandedOnWorkIsAttachedToo              AssignedWork.HandedOnWorkIsAttachedToo              AssignedWork.HandedOnWorkIsAttachedToo
+NoteAgentWorkOpened                    AssignedWork.NoteAgentWorkOpened                    AssignedWork.NoteOpened                             # yours
+ResultWords                            AssignedWork.ResultWords                            AssignedWork.ResultWords
+SettleAttached                         AssignedWork.SettleAttached                         AssignedWork.SettleAttached
+SettleWork                             AssignedWork.SettleWork                             AssignedWork.SettleWork
+SkillWords                             AssignedWork.SkillWords                             AssignedWork.SkillWords
+StateOf                                AssignedWork.StateOf                                AssignedWork.StateOf
+StillGoing                             AssignedWork.StillGoing                             AssignedWork.StillGoing
+WasChargedTo                           AssignedWork.WasChargedTo                           AssignedWork.WasChargedTo

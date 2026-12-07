@@ -83,8 +83,8 @@ osy test kits/assignments-agents/tests
 ## Source and package
 
 - Package: `Osysharp.Assignments.Agents` — it arrives by itself in an app that uses
-  [`Osysharp.Assignments`](../assignments) and [`Osysharp.Agents`](../agents); or `use Osysharp.Assignments.Agents@2;`
-- Source: [`kits/assignments-agents`](.) — `model/AgentWork.osy`
+  [`Osysharp.Assignments`](../assignments) and [`Osysharp.Agents`](../agents); or `use Osysharp.Assignments.Agents@3;`
+- Source: [`kits/assignments-agents`](.) — `model/AssignedWork.osy`
 
 ## Examples
 
@@ -120,7 +120,7 @@ void agent_work_that_had_finished_is_answered_from_its_receipt_with_no_model_cal
     Assert.Equal("Held as damaged at the Malmö depot since 6 March.", again.Result.What);
     var again1 = Case(id).Assignment;
     Assert.Equal(1, again1.Work.Count());
-    Assert.Equal(800, CostOf(Case(id).Assignment).WorkMicros);
+    Assert.Equal(800, Case(id).Assignment.Cost().WorkMicros);
   }
   runas (Lars) { Assert.Equal(1, AgentTask.Count()); }
 }
@@ -192,19 +192,19 @@ void work_that_failed_is_a_new_attempt_beside_the_old_one() {
     var failed = Investigate(Case(id));
     Assert.Equal(AgentTaskStatus.Failed, failed.Status);
     var a = Case(id).Assignment;
-    Assert.Equal(WorkState.Failed, WorkOf(a, "investigate")!.State);
-    Assert.StartsWith("Resolver could not finish:", WorkOf(a, "investigate")!.Result);
+    Assert.Equal(WorkState.Failed, a.WorkKeyed("investigate")!.State);
+    Assert.StartsWith("Resolver could not finish:", a.WorkKeyed("investigate")!.Result);
     // What it spent failing is still the case's cost.
-    Assert.Equal(400, CostOf(a).WorkMicros);
+    Assert.Equal(400, a.Cost().WorkMicros);
 
     var script = InvestigationScript(Case(id));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     Assert.True(Investigate(Case(id)).Done);
     a = Case(id).Assignment;
-    Assert.Equal(WorkState.Failed, WorkOf(a, "investigate")!.State);
-    Assert.Equal(WorkState.Done, WorkOf(a, "investigate#2")!.State);
-    Assert.Equal("Find out where order T-1042 is (attempt 2)", WorkOf(a, "investigate#2")!.Title);
-    Assert.Equal(1200, CostOf(a).WorkMicros);
+    Assert.Equal(WorkState.Failed, a.WorkKeyed("investigate")!.State);
+    Assert.Equal(WorkState.Done, a.WorkKeyed("investigate#2")!.State);
+    Assert.Equal("Find out where order T-1042 is (attempt 2)", a.WorkKeyed("investigate#2")!.Title);
+    Assert.Equal(1200, a.Cost().WorkMicros);
   }
 }
 ```

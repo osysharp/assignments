@@ -1,0 +1,21 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Assignments.Agents.ACalledOffAssignmentCallsOffItsAgents -> Osysharp.Assignments.Agents.AssignedWork.ACalledOffAssignmentCallsOffItsAgents
+Osysharp.Assignments.Agents.AgentWorkStart -> Osysharp.Assignments.Agents.AssignedWork.AgentWorkStart
+Osysharp.Assignments.Agents.AttachedWorkIsSettledWhenItFails -> Osysharp.Assignments.Agents.AssignedWork.AttachedWorkIsSettledWhenItFails
+Osysharp.Assignments.Agents.AttachedWorkIsSettledWhenItFinishes -> Osysharp.Assignments.Agents.AssignedWork.AttachedWorkIsSettledWhenItFinishes
+Osysharp.Assignments.Agents.AttachedWorkIsSettledWhenItIsStopped -> Osysharp.Assignments.Agents.AssignedWork.AttachedWorkIsSettledWhenItIsStopped
+Osysharp.Assignments.Agents.BeginAgentWork -> Osysharp.Assignments.Agents.AssignedWork.Begin
+Osysharp.Assignments.Agents.Charged -> Osysharp.Assignments.Agents.AssignedWork.Charged
+Osysharp.Assignments.Agents.Clip -> Osysharp.Assignments.Agents.AssignedWork.Clip
+Osysharp.Assignments.Agents.CostToCount -> Osysharp.Assignments.Agents.AssignedWork.CostToCount
+Osysharp.Assignments.Agents.EndAgentWork -> Osysharp.Assignments.Agents.AssignedWork.End
+Osysharp.Assignments.Agents.HandedOnWorkIsAttachedToo -> Osysharp.Assignments.Agents.AssignedWork.HandedOnWorkIsAttachedToo
+Osysharp.Assignments.Agents.NoteAgentWorkOpened -> Osysharp.Assignments.Agents.AssignedWork.NoteOpened
+Osysharp.Assignments.Agents.ResultWords -> Osysharp.Assignments.Agents.AssignedWork.ResultWords
+Osysharp.Assignments.Agents.SettleAttached -> Osysharp.Assignments.Agents.AssignedWork.SettleAttached
+Osysharp.Assignments.Agents.SettleWork -> Osysharp.Assignments.Agents.AssignedWork.SettleWork
+Osysharp.Assignments.Agents.SkillWords -> Osysharp.Assignments.Agents.AssignedWork.SkillWords
+Osysharp.Assignments.Agents.StateOf -> Osysharp.Assignments.Agents.AssignedWork.StateOf
+Osysharp.Assignments.Agents.StillGoing -> Osysharp.Assignments.Agents.AssignedWork.StillGoing
+Osysharp.Assignments.Agents.WasChargedTo -> Osysharp.Assignments.Agents.AssignedWork.WasChargedTo
