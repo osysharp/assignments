@@ -31,7 +31,6 @@ Osysharp.Assignments.CostOf -> Osysharp.Assignments.Assignment.Cost
 Osysharp.Assignments.CountWorkCost -> Osysharp.Assignments.AssignmentWork.CountCost
 Osysharp.Assignments.CriterionOf -> Osysharp.Assignments.Assignment.CriterionKeyed
 Osysharp.Assignments.DependenciesOf -> Osysharp.Assignments.Assignment.Dependencies
-Osysharp.Assignments.DependentsOf -> Osysharp.Assignments.Assignment.Dependents
 Osysharp.Assignments.DependsOnDeep -> Osysharp.Assignments.Assignment.DependsOnDeep
 Osysharp.Assignments.DoneFor -> Osysharp.Assignments.Assignment.DoneFor
 Osysharp.Assignments.EraseWordsFromActivity -> Osysharp.Assignments.AssignmentActivity.EraseWords
