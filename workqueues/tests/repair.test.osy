@@ -231,10 +231,10 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(4000, reader.SpentMicros);
     Assert.StartsWith("Its money ran out:", reader.Outcome);
     // What it concluded is an item of the job, written by the coordinator's own account.
-    var finding = ItemsOf(r.Job, ItemKind.Finding).Single(i => i.Title == "E41 points at the pilot circuit");
+    var finding = RepositoryItem.ForAssignment(r.Job, ItemKind.Finding).Single(i => i.Title == "E41 points at the pilot circuit");
     Assert.Equal("E41 points at the pilot circuit", finding.Title);
     Assert.Equal(Actor.Of<ServiceCoordinator>().Id, finding.AddedBy!.Id);
-    Assert.Contains("its reader ran out of its allowance", CurrentOf(finding).Content);
+    Assert.Contains("its reader ran out of its allowance", finding.StandingVersion().Content);
     // The job waits on the customer, and says so.
     Assert.Equal(["Carl Lind"], r.Job.Conditions().NextStepWith);
   }
@@ -252,7 +252,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal("", TheRepair(repair).Note);
     Assert.Equal(RepairStage.Inspecting, StageOf(repair));
     Assert.Equal("Inspect the valve block of press P-200", Requests.Mine().Single().Title);
-    Assert.Equal("Pilot 38 bar, main 210 bar. Faults when it is warm, an hour or so in.", CurrentOf(ItemOf(TheRepair(repair).Job, "readings-1")!).Content);
+    Assert.Equal("Pilot 38 bar, main 210 bar. Faults when it is warm, an hour or so in.", RepositoryItem.Keyed(TheRepair(repair).Job, "readings-1")!.StandingVersion().Content);
   }
 
   // ── Thu 6 Mar. He is at another customer's. A day on, the request goes on to whoever stands in. ──
@@ -279,7 +279,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var r = TheRepair(repair);
     Assert.Equal(RepairStage.Sourcing, r.Stage);
     Assert.Equal(Ines.Id, r.OnSite!.Id);
-    Assert.Equal("Ines Falk, on site", CurrentOf(ItemOf(r.Job, "inspection-1")!).From);
+    Assert.Equal("Ines Falk, on site", RepositoryItem.Keyed(r.Job, "inspection-1")!.StandingVersion().From);
     link = Heard.Single(h => h.What == "mailed").About;
   }
   // The link opens that one request, to whoever holds it — and nothing else of the workshop.
@@ -296,8 +296,8 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
   runas (Mona) {
     var r = TheRepair(repair);
     Assert.Equal(RepairStage.Planning, r.Stage);
-    Assert.Equal("In stock, 2 working days, 140.00 EUR.", CurrentOf(ItemOf(r.Job, "supplier-1")!).Content);
-    Assert.Equal("Bo Ek, through the link they were sent", CurrentOf(ItemOf(r.Job, "supplier-1")!).From);
+    Assert.Equal("In stock, 2 working days, 140.00 EUR.", RepositoryItem.Keyed(r.Job, "supplier-1")!.StandingVersion().Content);
+    Assert.Equal("Bo Ek, through the link they were sent", RepositoryItem.Keyed(r.Job, "supplier-1")!.StandingVersion().From);
     // Nobody was named for this step: what the coordinator proposes is put to whoever answers for it.
     var approval = Mine("Service coordinator proposes");
     Assert.Equal("Service coordinator proposes: Order a part", approval.Title);
@@ -348,7 +348,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(RepairStage.Verifying, r.Stage);
     Assert.Equal(AssignmentState.Open, r.Job.State);
     Assert.Equal(2, r.Job.Criteria.Count(c => c.State == CriterionState.Met));
-    Assert.Equal("Pilot valve changed, seals renewed. Ran clean on the test run.", CurrentOf(ItemOf(r.Job, "fitting-1")!).Content);
+    Assert.Equal("Pilot valve changed, seals renewed. Ran clean on the test run.", RepositoryItem.Keyed(r.Job, "fitting-1")!.StandingVersion().Content);
     // What done means is not met by the workshop's own word: the job cannot be closed yet, and says on whom it waits.
     Assert.Throws<CriteriaUnmet>(() => r.Job.Complete("Fitted and tested."));
     Assert.Equal(["Carl Lind"], r.Job.Conditions().NextStepWith);
@@ -365,12 +365,12 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(AssignmentState.Open, r.Job.State);
     Assert.Equal(1, Assignment.Count());                                              // the same job, not a second one
     Assert.Equal(3, r.Job.Criteria.Count(c => c.State == CriterionState.Unmet));      // nothing it had settled is taken as settled
-    Assert.Equal("Faulted 3 times in the shift. The same E41, about an hour into the shift.", CurrentOf(ItemOf(r.Job, "shift-1")!).Content);
+    Assert.Equal("Faulted 3 times in the shift. The same E41, about an hour into the shift.", RepositoryItem.Keyed(r.Job, "shift-1")!.StandingVersion().Content);
     var trail = r.Job.RecentActivity(200).Select(l => l.Said).ToList();
     Assert.True(trail.Any(l => l.Contains("The press faulted 3 times in the first shift after the pilot valve was fitted.")));
     // Everything it learnt the first time is still there: the report, the readings, the inspection, the supplier's
     // answer, the fitting, the shift.
-    foreach (var key in ["report", "readings-1", "inspection-1", "supplier-1", "fitting-1", "shift-1"]) { Assert.NotNull(ItemOf(r.Job, key)); }
+    foreach (var key in ["report", "readings-1", "inspection-1", "supplier-1", "fitting-1", "shift-1"]) { Assert.NotNull(RepositoryItem.Keyed(r.Job, key)); }
     // The coordinator was tried twice, as its skill says, and gave up; the process handed the finding to a person.
     Assert.Equal(RepairStage.ByHand, r.Stage);
     Assert.Equal(["Failed", "Failed"], AgentTask.Where(t => t.RunItem == repair && t.RunState == "Investigating" && t.Parent == null && t.StartedAt >= new DateTime(2031, 3, 17, 0, 0, 0, DateTimeKind.Utc)).ToList().Select(t => t.Status.Name).ToList());
@@ -419,7 +419,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal("A sensor cable was fitted and the press ran a full shift clean.", r.Job.Outcome);
     Assert.Equal(3, r.Job.Criteria.Count(c => c.State == CriterionState.Met));
     // The last criterion is met by the customer's own report, which is an item of the job.
-    Assert.Equal(ItemOf(r.Job, "shift-2")!.Id, r.Job.CriterionKeyed("clean").Evidence);
+    Assert.Equal(RepositoryItem.Keyed(r.Job, "shift-2")!.Id, r.Job.CriterionKeyed("clean").Evidence);
     Assert.Equal("sensor cable", Press().PartOnOrder);
     Assert.Equal(2, Press().PartsOrdered);
     Assert.Equal(0, Requests.WaitedOnBy("Assignment", r.Job.Id).Count(q => q.Status == RequestStatus.Open));
@@ -433,7 +433,7 @@ void the_run_of_a_repair_tells_each_state_it_was_in_and_what_happened_there() {
   var repair = TheFirstRepair();
   TheSecondRepair(repair);
   runas (Mona) {
-    var view = ProcessRunOf(ProcessRunAbout("RepairFlow", repair)!.Id)!;
+    var view = ProcessRunView.Read(ProcessRun.ForItem("RepairFlow", repair)!.Id)!;
     Assert.Equal("Press P-200 at Carl Lind", view.Card.Title);
     Assert.Equal("Machine repair", view.Card.Process);
     Assert.Equal(ProcessStatus.Finished, view.Card.Status);
@@ -491,33 +491,33 @@ void each_reader_of_a_repair_sees_what_is_theirs() {
   runas (Mona) {
     var r = TheRepair(repair);
     job = r.Job.Id;
-    run = ProcessRunAbout("RepairFlow", repair)!.Id;
+    run = ProcessRun.ForItem("RepairFlow", repair)!.Id;
     first = AgentTask.Where(t => t.RunItem == repair && t.RunState == "Investigating" && t.Parent == null).OrderBy(t => t.StartedAt).First().Id;
     // What the job holds, by what kind of thing each is: what people sent in and saw, what was said to and by the
     // supplier, and what was concluded — by the coordinator, by the manager, and each piece of the agents' work as
     // it handed its result back.
-    Assert.Equal(["The customer's report"], ItemsOf(r.Job, ItemKind.Input).Select(i => i.Title).ToList());
+    Assert.Equal(["The customer's report"], RepositoryItem.ForAssignment(r.Job, ItemKind.Input).Select(i => i.Title).ToList());
     Assert.Equal([
       "Pressure readings, look 1", "Inspection on site, look 1", "The pilot valve is fitted", "The customer's shift, look 1",
       "The sensor cable is fitted", "The customer's shift, look 2",
-    ], ItemsOf(r.Job, ItemKind.Evidence).Select(i => i.Title).ToList());
-    Assert.Equal(["Hydra Parts on the pilot valve"], ItemsOf(r.Job, ItemKind.Correspondence).Select(i => i.Title).ToList());
-    var findings = ItemsOf(r.Job, ItemKind.Finding).Select(i => i.Title).ToList();
+    ], RepositoryItem.ForAssignment(r.Job, ItemKind.Evidence).Select(i => i.Title).ToList());
+    Assert.Equal(["Hydra Parts on the pilot valve"], RepositoryItem.ForAssignment(r.Job, ItemKind.Correspondence).Select(i => i.Title).ToList());
+    var findings = RepositoryItem.ForAssignment(r.Job, ItemKind.Finding).Select(i => i.Title).ToList();
     Assert.Contains("E41 points at the pilot circuit", findings);
     Assert.Contains("Found by hand, look 2", findings);
     Assert.Equal(2, findings.Count(f => f == "The repair of press P-200 — result"));
-    kept = ItemsOf(r.Job).Count;
+    kept = RepositoryItem.ForAssignment(r.Job).Count;
     var inspection = WorkInspection.OfTask(first)!;
     Assert.Equal("Why press P-200 faults", inspection.About);
     Assert.Contains("look 1", inspection.Brief);
     Assert.True(AgentTask.Single(t => t.Id == first).VerifyTrace().Intact);
-    Assert.True(ProcessRunOf(run)!.Cost.Known);
+    Assert.True(ProcessRunView.Read(run)!.Cost.Known);
   }
   // The technician who was on the job: the job and what it holds — and not what the models cost.
   runas (Ines) {
     Assert.Equal(1, Assignment.Count());
-    Assert.Equal(kept, ItemsOf(JobBy(job)).Count);
-    var view = ProcessRunOf(run)!;
+    Assert.Equal(kept, RepositoryItem.ForAssignment(JobBy(job)).Count);
+    var view = ProcessRunView.Read(run)!;
     Assert.Equal("Press P-200 at Carl Lind", view.Card.Title);
     Assert.False(view.Cost.Known);
     Assert.Equal("", view.Card.Cost);
@@ -530,8 +530,8 @@ void each_reader_of_a_repair_sees_what_is_theirs() {
     Assert.Equal(0, RepositoryItem.Count());
     Assert.Equal(0, AgentTask.Count());
     Assert.Equal(0, AgentProposal.Count());
-    Assert.Throws<NotAuthorized>(() => ProcessRunOf(run));
-    Assert.Throws<NotAuthorized>(() => ProcessRunsNow(new ProcessFilter()));
+    Assert.Throws<NotAuthorized>(() => ProcessRunView.Read(run));
+    Assert.Throws<NotAuthorized>(() => ProcessBoard.Now(new ProcessFilter()));
     Assert.Equal(0, Requests.Mine().Count);
     Assert.Equal(5, HumanRequest.Count());              // the readings, two quotes, two shifts
   }

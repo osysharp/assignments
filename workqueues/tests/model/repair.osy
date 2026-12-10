@@ -282,7 +282,7 @@ workflow RepairFlow {
       var found = await AssignedWork.Do(this.Item.Job, Agents.Of<ServiceCoordinator>(), new InvestigateFault(), this.Item,
                                         key: "investigate-" + this.Item.Round.ToString(), about: "Why press " + this.Item.Machine.Serial + " faults");
       if (!found.Done) {
-        Processes.Problem("The coordinator could not finish, so the workshop manager finds the cause by hand.");
+        ThisRun.Problem("The coordinator could not finish, so the workshop manager finds the cause by hand.");
         goto ByHand;
       }
       this.Item.Cause = found.Result.Cause;
@@ -293,7 +293,7 @@ workflow RepairFlow {
   }
   state ByHand {
     subscribe Found(string cause, string part);
-    enter { Processes.Waiting("Waiting for the workshop manager's own finding."); }
+    enter { ThisRun.Waiting("Waiting for the workshop manager's own finding."); }
     on Found(string cause, string part) {
       default {
         this.Item.Cause = cause;
@@ -307,7 +307,7 @@ workflow RepairFlow {
       var ask = Workflow.Once("ask-readings", () => AskForReadings(this.Item));
       var answer = await Requests.Answer(ask);
       if (answer.Answered) { KeepReadings(this.Item, answer.As<PressureReadings>()); }
-      else { Processes.Problem("No readings came from the customer: " + answer.ClosedWhy); }
+      else { ThisRun.Problem("No readings came from the customer: " + answer.ClosedWhy); }
       goto Inspecting;
     }
   }
@@ -329,7 +329,7 @@ workflow RepairFlow {
       var ask = Workflow.Once("ask-supplier", () => AskTheSupplier(this.Item));
       var answer = await Requests.Answer(ask);
       if (answer.Answered) { KeepAvailability(this.Item, answer.As<PartAvailability>(), answer.ByName); }
-      else { Processes.Problem("The parts supplier did not answer: " + answer.ClosedWhy); }
+      else { ThisRun.Problem("The parts supplier did not answer: " + answer.ClosedWhy); }
       goto Planning;
     }
   }
@@ -493,7 +493,7 @@ public HumanRequest AskForAShiftReport(Repair r) {
 
 /// The readings, kept as evidence on the job.
 public void KeepReadings(Repair r, PressureReadings readings) {
-  AddItem(r.Job, new NewItem {
+  RepositoryItem.Keep(r.Job, new NewItem {
     Kind = ItemKind.Evidence, Key = "readings-" + r.Round.ToString(), Title = "Pressure readings, look " + r.Round.ToString(),
     Content = $"Pilot {readings.PilotBar} bar, main {readings.MainBar} bar. Faults {readings.WhenItFaults}.",
     Source = new ItemSource { From = r.Customer.DisplayName + ", on the form" } });
@@ -501,7 +501,7 @@ public void KeepReadings(Repair r, PressureReadings readings) {
 
 /// What the technician found, kept as evidence.
 public void KeepInspection(Repair r, InspectionReport report, string by) {
-  AddItem(r.Job, new NewItem {
+  RepositoryItem.Keep(r.Job, new NewItem {
     Kind = ItemKind.Evidence, Key = "inspection-" + r.Round.ToString(), Title = "Inspection on site, look " + r.Round.ToString(),
     Content = report.Found + (report.PartNeeded ? " A part has to be changed." : " No part has to be changed."),
     Source = new ItemSource { From = by + ", on site" } });
@@ -509,7 +509,7 @@ public void KeepInspection(Repair r, InspectionReport report, string by) {
 
 /// What the supplier answered, kept as correspondence.
 public void KeepAvailability(Repair r, PartAvailability a, string by) {
-  AddItem(r.Job, new NewItem {
+  RepositoryItem.Keep(r.Job, new NewItem {
     Kind = ItemKind.Correspondence, Key = "supplier-" + r.Round.ToString(), Title = "Hydra Parts on the " + r.Part,
     Content = (a.InStock ? "In stock" : "Not in stock") + $", {a.DeliveryDays} working days, {a.Price:0.00} EUR.",
     Source = new ItemSource { From = by + ", through the link they were sent" } });
@@ -517,10 +517,10 @@ public void KeepAvailability(Repair r, PartAvailability a, string by) {
 
 /// The cause is found: the criterion is met by the finding the coordinator — or the manager — recorded.
 public void MeetCause(Repair r) {
-  var finding = ItemsOf(r.Job, ItemKind.Finding).LastOrDefault();
+  var finding = RepositoryItem.ForAssignment(r.Job, ItemKind.Finding).LastOrDefault();
   var criterion = r.Job.CriterionKeyed("cause");
   if (finding == null) { criterion.Meet(r.Cause); }
-  else { MeetWith(criterion, finding!, r.Cause); }
+  else { RepositoryItem.MeetCriterion(criterion, finding!, r.Cause); }
 }
 
 /// The customer's yes meets the cost.
@@ -530,14 +530,14 @@ public void MeetCost(Repair r, HumanRequest approval) {
 
 /// What the technician did, and how the test run went, kept as evidence.
 public void KeepFitting(Repair r, FittingReport report, string by) {
-  AddItem(r.Job, new NewItem {
+  RepositoryItem.Keep(r.Job, new NewItem {
     Kind = ItemKind.Evidence, Key = "fitting-" + r.Round.ToString(), Title = "The " + r.Part + " is fitted",
     Content = report.Done + (report.RanCleanOnTest ? " Ran clean on the test run." : " Faulted on the test run."),
     Source = new ItemSource { From = by + ", on site" } });
 }
 
 RepositoryItem KeepShift(Repair r, ShiftReport shift) {
-  return AddItem(r.Job, new NewItem {
+  return RepositoryItem.Keep(r.Job, new NewItem {
     Kind = ItemKind.Evidence, Key = "shift-" + r.Round.ToString(), Title = "The customer's shift, look " + r.Round.ToString(),
     Content = (shift.RanClean ? "Ran the whole shift clean." : $"Faulted {shift.Faults} times in the shift.") + (shift.Notes == null ? "" : " " + shift.Notes!),
     Source = new ItemSource { From = r.Customer.DisplayName + ", on the form" } });
@@ -545,7 +545,7 @@ RepositoryItem KeepShift(Repair r, ShiftReport shift) {
 
 /// ⭐ THE CUSTOMER SHOWED THAT IT HOLDS: the last criterion is met by their own report, and the job is done.
 public void CloseOnACleanShift(Repair r, ShiftReport shift) {
-  MeetWith(r.Job.CriterionKeyed("clean"), KeepShift(r, shift), "A whole shift clean, as the customer reports");
+  RepositoryItem.MeetCriterion(r.Job.CriterionKeyed("clean"), KeepShift(r, shift), "A whole shift clean, as the customer reports");
   r.Job.Complete($"A {r.Part} was fitted and the press ran a full shift clean.");
 }
 
@@ -574,7 +574,7 @@ public Repair ReportFault(Machine machine, Person customer, Person technician, P
   AssignmentCriterion.Declare(job, "The customer approved the cost", key: "cost");
   AssignmentCriterion.Declare(job, "The press ran clean for a shift", key: "clean");
   if (standIn != null) { job.Involve(standIn!, ParticipantRole.Contributor); }
-  AddItem(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The customer's report", Content = reported,
+  RepositoryItem.Keep(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The customer's report", Content = reported,
                              Source = new ItemSource { From = customer.DisplayName + ", by telephone" } });
   var repair = new Repair { Machine = machine, Customer = customer, Technician = technician, StandIn = standIn, Job = job, Reported = reported };
   UnitOfWork.Commit();
@@ -584,7 +584,7 @@ public Repair ReportFault(Machine machine, Person customer, Person technician, P
 
 /// The manager's own finding, when the coordinator could not finish: written on the job, and the repair goes on.
 public void FindByHand(Repair r, string cause, string part) {
-  AddItem(r.Job, new NewItem { Kind = ItemKind.Finding, Key = "by-hand-" + r.Round.ToString(), Title = "Found by hand, look " + r.Round.ToString(), Content = cause,
+  RepositoryItem.Keep(r.Job, new NewItem { Kind = ItemKind.Finding, Key = "by-hand-" + r.Round.ToString(), Title = "Found by hand, look " + r.Round.ToString(), Content = cause,
                                Source = new ItemSource { From = "The workshop manager, from what the job holds" } });
   RepairFlow.RaiseFound(r, cause, part);
 }

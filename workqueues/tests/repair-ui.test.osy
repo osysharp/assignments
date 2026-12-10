@@ -94,7 +94,7 @@ void the_run_page_of_a_repair_shows_the_way_it_went_twice_round() {
   var repair = TheFirstRepair();
   TheSecondRepair(repair);
   Guid run = Guid.Empty;
-  runas (Mona) { run = ProcessRunAbout("RepairFlow", repair)!.Id; }
+  runas (Mona) { run = ProcessRun.ForItem("RepairFlow", repair)!.Id; }
 
   Ui.Viewport(1440, 900);
   Ui.SignInAs(Mona);
