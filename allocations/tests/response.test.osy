@@ -302,10 +302,10 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["CanDeliver"] = "true", ["PriceEach"] = "46" } }, "Mateo Ruiz");
   LetItGoOn(disruption);
   runas (Clara) {
-    var said = ItemOf(Region("DACH").Job!, "foundry")!;
+    var said = RepositoryItem.Keyed(Region("DACH").Job!, "foundry")!;
     Assert.Equal("Ferrol Foundry on the housings", said.Title);
-    Assert.Equal("Can deliver in time, at 46 EUR each.", CurrentOf(said).Content);
-    Assert.Equal("Mateo Ruiz, through the link sent to sales@ferrol.example", CurrentOf(said).From);
+    Assert.Equal("Can deliver in time, at 46 EUR each.", said.StandingVersion().Content);
+    Assert.Equal("Mateo Ruiz, through the link sent to sales@ferrol.example", said.StandingVersion().From);
   }
 
   // ── Fri 9 May. The UK's lead moves on: its job is handed to Bram. ──
@@ -404,7 +404,7 @@ void the_run_of_a_response_tells_the_plan_the_shortfall_and_the_plan_made_again(
   var disruption = TheResponseToThePlan();
   TheResponseFromThePlan(disruption);
   runas (Astrid) {
-    var view = ProcessRunOf(ProcessRunAbout("DisruptionResponse", disruption)!.Id)!;
+    var view = ProcessRunView.Read(ProcessRun.ForItem("DisruptionResponse", disruption)!.Id)!;
     Assert.Equal("Brask Castings has shut down", view.Card.Title);
     Assert.Equal("Disruption response", view.Card.Process);
     Assert.Equal(ProcessStatus.Finished, view.Card.Status);
@@ -442,12 +442,12 @@ void each_reader_of_a_response_sees_what_is_theirs() {
   Guid stock = Guid.Empty;
   // The director: the response, every region's job, the stock with who holds what by name, what it all cost.
   runas (Astrid) {
-    run = ProcessRunAbout("DisruptionResponse", disruption)!.Id;
+    run = ProcessRun.ForItem("DisruptionResponse", disruption)!.Id;
     nordics = Region("Nordics").Job!.Id;
     dach = Region("DACH").Job!.Id;
     stock = Stock().Id;
     Assert.Equal(4, Assignment.Count());
-    Assert.True(ProcessRunOf(run)!.Cost.Known);
+    Assert.True(ProcessRunView.Read(run)!.Cost.Known);
     Assert.Equal(["Nordics: keep this month's promises", "DACH: keep this month's promises"], SharedPool.Overview(stock).Holding.Select(l => l.AssignmentTitle).ToList());
   }
   // A region's lead: her own region's job — not the response above it, and not another region's job. She sees the
@@ -467,7 +467,7 @@ void each_reader_of_a_response_sees_what_is_theirs() {
     Assert.True(Allocation.OpenFor(dach).Single().InQuestion);
     // What the other region holds she reads as the pool tells it — an amount and what it is for, and no job.
     Assert.Equal([""], Allocation.OpenFor(nordics).Select(l => l.AssignmentTitle).ToList());
-    Assert.False(ProcessRunOf(run)!.Cost.Known);
+    Assert.False(ProcessRunView.Read(run)!.Cost.Known);
     // She does not decide who gives way.
     Assert.Throws<NotAuthorized>(() => Allocation.Single(c => c.Assignment.Id == dach).Cut(10, "Mine."));
   }
@@ -475,7 +475,7 @@ void each_reader_of_a_response_sees_what_is_theirs() {
   runas (Ebba) {
     Assert.Equal(0, Assignment.Count());
     Assert.Equal(0, SharedPool.Count());
-    Assert.Throws<NotAuthorized>(() => ProcessRunOf(run));
+    Assert.Throws<NotAuthorized>(() => ProcessRunView.Read(run));
   }
   // The foundry's link: used, it opens its one request with what was answered — and nothing else.
   var link = "";

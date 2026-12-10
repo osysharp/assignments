@@ -127,7 +127,7 @@ void the_run_page_of_a_response_shows_it_planning_again() {
   Guid run = Guid.Empty;
   Guid work = Guid.Empty;
   runas (Astrid) {
-    run = ProcessRunAbout("DisruptionResponse", disruption)!.Id;
+    run = ProcessRun.ForItem("DisruptionResponse", disruption)!.Id;
     work = AgentTask.Single(t => t.RunItem == disruption && t.RunState == "Assessing" && t.Parent == null).Id;
   }
 

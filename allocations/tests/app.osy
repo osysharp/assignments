@@ -13,13 +13,13 @@ app Pumpworks {
   use Osysharp.Assignments.WorkQueues@2;
   use Osysharp.HumanRequests@1;
   use Osysharp.HumanRequests.Processes@2;
-  use Osysharp.Processes@1;
+  use Osysharp.Processes@2;
   use Osysharp.Agents@4;
   use Osysharp.Agents.Testing@2;
   use Osysharp.Agents.HumanRequests@5;
   use Osysharp.Agents.Inspector@5;
   use Osysharp.Agents.Processes@3;
-  use Osysharp.WorkRepositories@1;
+  use Osysharp.WorkRepositories@2;
   use Osysharp.WorkRepositories.Agents@3;
   use Osysharp.WorkQueues@1;
   use Osysharp.Llm@4;

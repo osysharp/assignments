@@ -195,7 +195,7 @@ public string AskTheFoundry(SalesRegion region, int housings) {
 [Action("Move orders to next month")]
 public string DeferOrders(SalesRegion region, int housings) {
   region.Deferred = region.Deferred + housings;
-  AddItem(region.Job!, new NewItem { Kind = ItemKind.Decision, Key = "deferred-" + region.Disruption.Replans.ToString(), Title = $"{housings} housings' worth of orders moved to June",
+  RepositoryItem.Keep(region.Job!, new NewItem { Kind = ItemKind.Decision, Key = "deferred-" + region.Disruption.Replans.ToString(), Title = $"{housings} housings' worth of orders moved to June",
                                      Content = $"{region.Name}: orders needing {housings} housings are re-dated to June.",
                                      Source = new ItemSource { From = "The region's revised plan, approved by " + region.Lead.DisplayName } });
   return $"Orders needing {housings} are moved to June.";
@@ -340,11 +340,11 @@ workflow DisruptionResponse {
     enter {
       var looked = await AssignedWork.Do(this.Item.Job, Agents.Of<ResponseCoordinator>(), new AssessTheDisruption(), this.Item,
                                          key: "assess", about: "What is at risk: " + this.Item.Title);
-      if (!looked.Done) { Processes.Problem("The coordinator could not assess the disruption: " + looked.Problem + " Each region's lead is asked instead."); }
+      if (!looked.Done) { ThisRun.Problem("The coordinator could not assess the disruption: " + looked.Problem + " Each region's lead is asked instead."); }
       OpenTheRegions(this.Item);
       // A region no agent assessed is not a region nobody assesses: its lead is asked.
       var asked = Workflow.Once("ask-the-leads", () => AskTheLeads(this.Item));
-      if (asked.Count > 0) { Processes.Problem(asked.Count.ToString() + " of the regions could not be assessed by the agents, so each one's lead is asked what it needs."); }
+      if (asked.Count > 0) { ThisRun.Problem(asked.Count.ToString() + " of the regions could not be assessed by the agents, so each one's lead is asked what it needs."); }
       foreach (var request in asked) {
         var answer = await Requests.Answer(HumanRequest.Single(r => r.Id == request));
         KeepNeed(request, answer);
@@ -378,7 +378,7 @@ workflow DisruptionResponse {
   state Executing {
     subscribe RegionSettled();
     subscribe StockChanged();
-    enter { Processes.Waiting("The regions carry out their plans. Waiting for each to report."); }
+    enter { ThisRun.Waiting("The regions carry out their plans. Waiting for each to report."); }
     on RegionSettled { if (EveryRegionIsSettled(this.Item.Id)) { goto Wrapping; } }
     on StockChanged { goto Replanning; }
   }
@@ -475,7 +475,7 @@ public void KeepPlan(Guid region, bool done, string why) {
   var r = SalesRegion.Single(x => x.Id == region);
   var covered = r.FromStock + r.FromFoundry + r.Waiting + r.Deferred;
   if (done && covered >= r.Need) { r.Job!.CriterionKeyed("plan").Meet($"{r.FromStock} from stock, {r.FromFoundry} from the foundry, {r.Waiting} waited for. {why}"); }
-  else { Processes.Problem($"{r.Name} has no plan that covers its {r.Need}: {why}"); }
+  else { ThisRun.Problem($"{r.Name} has no plan that covers its {r.Need}: {why}"); }
 }
 
 public void KeepRevisedPlan(Guid region, bool done, string why) {
@@ -484,7 +484,7 @@ public void KeepRevisedPlan(Guid region, bool done, string why) {
   if (done && covered >= r.Need) {
     r.NeedsReplan = false;
     r.Job!.CriterionKeyed("plan").Meet($"{r.FromStock} from stock, {r.Deferred} moved to June. {why}");
-  } else { Processes.Problem($"{r.Name} still has no plan that covers its {r.Need}: {why}"); }
+  } else { ThisRun.Problem($"{r.Name} still has no plan that covers its {r.Need}: {why}"); }
 }
 
 /// The plan as a whole, put to the director as a yes or a no.
@@ -541,7 +541,7 @@ public Disruption ReportDisruption(string title, string report, string stockKey,
     Budget = 0.20m, Process = "disruption-response", ProcessVersion = "1",
   });
   AssignmentCriterion.Declare(job, "The recovery plan is approved", key: "plan");
-  AddItem(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The first report", Content = report, Source = new ItemSource { From = director.DisplayName } });
+  RepositoryItem.Keep(job, new NewItem { Kind = ItemKind.Input, Key = "report", Title = "The first report", Content = report, Source = new ItemSource { From = director.DisplayName } });
   var stock = SharedPool.Open(new SharedPool.NewPool { Key = stockKey, Title = stockTitle, Unit = "housings", Available = onHand });
   var d = new Disruption { Title = title, Report = report, Director = director, Job = job, Stock = stock };
   return d;
@@ -561,9 +561,9 @@ public void RegionShipped(SalesRegion region, string report) {
   var job = region.Job!;
   var held = Allocation.FirstOrDefault(c => c.Assignment == job && c.State == AllocationState.Held);
   if (held != null) { held!.Use(report); }
-  var evidence = AddItem(job, new NewItem { Kind = ItemKind.Evidence, Key = "shipped", Title = region.Name + ": shipped", Content = report,
+  var evidence = RepositoryItem.Keep(job, new NewItem { Kind = ItemKind.Evidence, Key = "shipped", Title = region.Name + ": shipped", Content = report,
                                             Source = new ItemSource { From = Session.CurrentUser!.DisplayName } });
-  MeetWith(job.CriterionKeyed("fulfilled"), evidence, "Reported by " + Session.CurrentUser!.DisplayName);
+  RepositoryItem.MeetCriterion(job.CriterionKeyed("fulfilled"), evidence, "Reported by " + Session.CurrentUser!.DisplayName);
   job.Complete(report);
   region.Settled = true;
   UnitOfWork.Commit();
@@ -623,7 +623,7 @@ public void StockCounted(Disruption d, int onHand, string why) { d.Stock.Correct
   if (region == null || region!.Job == null || region!.Job!.State != AssignmentState.Open) { return; }
   var answer = OutcomeOf(r);
   var offer = answer.As<FoundryOffer>();
-  AddItem(region!.Job!, new NewItem { Kind = ItemKind.Correspondence, Key = "foundry", Title = r.OutsideName + " on the housings",
+  RepositoryItem.Keep(region!.Job!, new NewItem { Kind = ItemKind.Correspondence, Key = "foundry", Title = r.OutsideName + " on the housings",
                                       Content = (offer.CanDeliver ? "Can deliver in time, at " : "Cannot deliver in time; the price would be ") + offer.PriceEach.ToString("0") + " EUR each.",
                                       Source = new ItemSource { From = answer.ByName + ", through the link sent to " + r.OutsideEmail } });
 }
