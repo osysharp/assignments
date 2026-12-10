@@ -116,14 +116,14 @@ public string RefundOrder(ShopOrder order, string reason) {
 /// whoever asked. (Osysharp.WorkRepositories.Agents has tools like it; this app keeps that bridge out — see app.osy.)
 [Action("Write down evidence on the case")]
 public string NoteEvidence(Assignment assignment, string title, string content, string source) {
-  var item = AddItem(assignment, new NewItem { Kind = ItemKind.Evidence, Title = title, Content = content, Source = new ItemSource { From = source } });
+  var item = RepositoryItem.Keep(assignment, new NewItem { Kind = ItemKind.Evidence, Title = title, Content = content, Source = new ItemSource { From = source } });
   return $"Written down as item {item.Id}.";
 }
 
 /// Keep on the case what was written to the customer.
 [Action("Keep a letter to the customer on the case")]
 public string KeepLetter(Assignment assignment, string title, string content, string source) {
-  var item = AddItem(assignment, new NewItem { Kind = ItemKind.Correspondence, Title = title, Content = content, Source = new ItemSource { From = source } });
+  var item = RepositoryItem.Keep(assignment, new NewItem { Kind = ItemKind.Correspondence, Title = title, Content = content, Source = new ItemSource { From = source } });
   return $"Kept as item {item.Id}.";
 }
 
@@ -250,7 +250,7 @@ public AgentOutcome<DeliveryFinding> Glance(DeliveryCase c) {
 /// Ask the customer something, and wait for the answer.
 public void AskCustomer(DeliveryCase c, string question, DateTime by) {
   var a = c.Assignment;
-  AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Asked the customer", Content = question, Source = new ItemSource { From = "Sent by mail" } });
+  RepositoryItem.Keep(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Asked the customer", Content = question, Source = new ItemSource { From = "Sent by mail" } });
   AssignmentWork.Attach(a, new WorkAttachment {
     Kind = WorkKind.Request, Key = "ask-customer", Title = "Ask the customer: " + question, WaitingOn = c.Order.Customer,
     WaitingFor = "their answer", DueAt = by,
@@ -260,7 +260,7 @@ public void AskCustomer(DeliveryCase c, string question, DateTime by) {
 /// The customer's answer — theirs to give: it is their case.
 public void CustomerAnswers(DeliveryCase c, string answer) {
   var a = c.Assignment;
-  var said = AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Key = "customer-answer", Title = "The customer's answer", Content = answer, Source = new ItemSource { From = "The customer, through their case page" } });
+  var said = RepositoryItem.Keep(a, new NewItem { Kind = ItemKind.Correspondence, Key = "customer-answer", Title = "The customer's answer", Content = answer, Source = new ItemSource { From = "The customer, through their case page" } });
   var wait = a.WorkKeyed("ask-customer");
   if (wait != null) { wait!.Close(WorkState.Done, "The customer answered."); }
   a.NoteProgress("The customer answered: " + answer, said.Id, "RepositoryItem");
@@ -269,16 +269,16 @@ public void CustomerAnswers(DeliveryCase c, string answer) {
 /// Record the decision, and that the case is resolved by it.
 public void DecideRefund(DeliveryCase c, string why) {
   var a = c.Assignment;
-  var decision = AddItem(a, new NewItem { Kind = ItemKind.Decision, Key = "decision", Title = "Refund in full", Content = why });
-  AcceptItem(decision, "Within what support may refund.");
-  MeetWith(a.CriterionKeyed("resolved"), decision, "Refunded in full");
+  var decision = RepositoryItem.Keep(a, new NewItem { Kind = ItemKind.Decision, Key = "decision", Title = "Refund in full", Content = why });
+  decision.Accept("Within what support may refund.");
+  RepositoryItem.MeetCriterion(a.CriterionKeyed("resolved"), decision, "Refunded in full");
 }
 
 /// Tell the customer how it ended.
 public void TellCustomer(DeliveryCase c, string message) {
   var a = c.Assignment;
-  var letter = AddItem(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Told the customer", Content = message, Source = new ItemSource { From = "Sent by mail" } });
-  MeetWith(a.CriterionKeyed("told"), letter, "Told by mail");
+  var letter = RepositoryItem.Keep(a, new NewItem { Kind = ItemKind.Correspondence, Title = "Told the customer", Content = message, Source = new ItemSource { From = "Sent by mail" } });
+  RepositoryItem.MeetCriterion(a.CriterionKeyed("told"), letter, "Told by mail");
 }
 
 /// Close the case, with a summary a model wrote — charged to the case.

@@ -8,7 +8,7 @@ app Teashop {
   tests "**/*.test.osy";
   use Osysharp.Assignments@3;
   use Osysharp.Assignments.Agents@3;
-  use Osysharp.WorkRepositories@1;
+  use Osysharp.WorkRepositories@2;
   use Osysharp.Agents@4;
   use Osysharp.Agents.Testing@2;
   use Osysharp.Llm@4;

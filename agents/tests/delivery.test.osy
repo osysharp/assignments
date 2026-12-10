@@ -58,12 +58,12 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
     // What it found is in the repository as an ITEM: the evidence its tool wrote down, as the agent's own. (Filing
     // what it handed back as a finding, and tracing an item to the piece of work, is
     // Osysharp.WorkRepositories.Agents' — shown by that bridge's own tests.)
-    var evidence = ItemsOf(a, ItemKind.Evidence).Single();
+    var evidence = RepositoryItem.ForAssignment(a, ItemKind.Evidence).Single();
     Assert.Equal("Carrier scans for PL7731", evidence.Title);
     Assert.Equal(ContributorKind.Actor, evidence.AddedAs);
     Assert.Equal(Agents.Of<Resolver>().Actor.Id, evidence.AddedBy!.Id);
-    Assert.Equal("Postline tracking", CurrentOf(evidence).From);
-    Assert.Equal(0, ItemsOf(a, ItemKind.Finding).Count);
+    Assert.Equal("Postline tracking", evidence.StandingVersion().From);
+    Assert.Equal(0, RepositoryItem.ForAssignment(a, ItemKind.Finding).Count);
     // Finished agent work completes nothing: both criteria are unmet, and the case says so.
     Assert.Equal("2 of 2 criteria are not met: “The parcel is delivered or the order is refunded”, “The customer has been told the outcome”.", a.CanComplete().Why);
     Assert.True(a.Conditions().Clear);
@@ -96,7 +96,7 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
     Assert.True(a.CanComplete().Ready);
     var resolved = a.CriterionKeyed("resolved");
     Assert.Equal("Refunded in full", resolved.MetBy);
-    Assert.Equal(ItemOf(a, "decision")!.Id, resolved.Evidence);
+    Assert.Equal(RepositoryItem.Keyed(a, "decision")!.Id, resolved.Evidence);
 
     CloseCase(Case(id));
   }
@@ -115,12 +115,12 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
     Assert.Equal(1600, cost.TotalMicros);
     Assert.Equal(50000, cost.BudgetMicros);
     // The repository holds the case: the evidence, the decision, and every word exchanged with the customer.
-    Assert.Equal(1, ItemsOf(a, ItemKind.Evidence).Count);
-    Assert.Equal(1, ItemsOf(a, ItemKind.Decision).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(a, ItemKind.Evidence).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(a, ItemKind.Decision).Count);
     Assert.Equal(["Asked the customer", "The customer's answer", "Refund confirmation", "Told the customer"],
-                 ItemsOf(a, ItemKind.Correspondence).Select(i => i.Title).ToList());
+                 RepositoryItem.ForAssignment(a, ItemKind.Correspondence).Select(i => i.Title).ToList());
     // What was said to and by the customer is kept for a year from the close.
-    Assert.Equal(DateTime.UtcNow.AddDays(365), ItemOf(a, "customer-answer")!.RetainUntil);
+    Assert.Equal(DateTime.UtcNow.AddDays(365), RepositoryItem.Keyed(a, "customer-answer")!.RetainUntil);
     Assert.Equal(["Find out where order T-1042 is", "Ask the customer: The parcel was damaged on the way. A replacement next week, or a refund?",
                   "Settle order T-1042", "Refund order T-1042"],
                  a.Work.OrderBy(w => w.Number).ToList().Select(w => w.Title).ToList());
@@ -139,10 +139,10 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
     Assert.Equal(1, a.Reopened);
     Assert.Equal(CriterionState.Unmet, a.CriterionKeyed("resolved").State);
     Assert.Equal(CriterionState.Met, a.CriterionKeyed("told").State);
-    Assert.Equal(6, ItemsOf(a).Count);
+    Assert.Equal(6, RepositoryItem.ForAssignment(a).Count);
     Assert.Equal(4, a.Work.Count());
     Assert.Equal(1600, a.Cost().TotalMicros);
-    Assert.Null(ItemOf(a, "customer-answer")!.RetainUntil);
+    Assert.Null(RepositoryItem.Keyed(a, "customer-answer")!.RetainUntil);
     // The refund is found, not made twice: the case knows it was done.
     Assert.Equal("Already refunded: 42.00 EUR refunded: Lost in transit", RefundOrder(Case(id).Order, "Again"));
     Assert.Equal(1, ShopOrder.Single(o => o.Number == "T-1042").Refunds);
@@ -174,7 +174,7 @@ void an_assignment_resumes_after_a_crash_during_agent_work() {
     // It names the receipt of the run that died: the receipt was noted on the case before the run began.
     Assert.NotNull(work.Subject);
     Assert.Equal(["Waiting on Resolver for its result."], a.Conditions().WaitingWhy);
-    Assert.Equal(0, ItemsOf(a).Count);
+    Assert.Equal(0, RepositoryItem.ForAssignment(a).Count);
   }
 
   // The step is run again. The same piece of work is picked up — not a second one — and this time it finishes.
@@ -195,7 +195,7 @@ void an_assignment_resumes_after_a_crash_during_agent_work() {
     Assert.Equal(finished, work.Subject);
     Assert.Contains("Find out where order T-1042 is: Started again; the earlier run did not report back.", a.RecentActivity().Select(l => l.Said).ToList());
     // What the finished run wrote down is there, once.
-    Assert.Equal(1, ItemsOf(a, ItemKind.Evidence).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(a, ItemKind.Evidence).Count);
   }
   // The run that died left its receipt — still "working", and called off when the step was run again — and the one
   // that finished left its own.
@@ -328,15 +328,15 @@ void budget_exhaustion_completes_partially_with_the_findings_kept() {
     Assert.Equal(12000, work.CostMicros);
     Assert.Equal(12000, a.Cost().TotalMicros);
     // What it had written down before the money ran out is kept.
-    var evidence = ItemsOf(a, ItemKind.Evidence).Single();
-    Assert.Equal("Last scan 6 March, Malmö depot: damaged, held. Nothing since.", CurrentOf(evidence).Content);
+    var evidence = RepositoryItem.ForAssignment(a, ItemKind.Evidence).Single();
+    Assert.Equal("Last scan 6 March, Malmö depot: damaged, held. Nothing since.", evidence.StandingVersion().Content);
 
     // The case is closed as far as it got: it failed, it says what was established and what was not.
     a.Fail("The money set aside for this case ran out before it was settled.",
                    limitations: "The parcel's last scan is on file; no refund or replacement was made.");
     var closed = Case(id).Assignment;
     Assert.Equal(AssignmentState.Failed, closed.State);
-    Assert.Equal(1, ItemsOf(closed, ItemKind.Evidence).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(closed, ItemKind.Evidence).Count);
     Assert.Equal(CriterionState.Unmet, closed.CriterionKeyed("resolved").State);
   }
 }
@@ -412,12 +412,12 @@ void the_agent_writes_to_a_case_only_what_whoever_asked_may() {
     var script = InvestigationScript(Case(id));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     Assert.True(Investigate(Case(id)).Done);
-    Assert.Equal(1, ItemsOf(Case(id).Assignment, ItemKind.Evidence).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(Case(id).Assignment, ItemKind.Evidence).Count);
   }
   // Omar is a customer with a case of his own. An item of Nora's case is not his to read through the agent's tools
   // either: a tool asked to read it is handed nothing.
   Guid evidence = Guid.Empty;
-  runas (Lars) { evidence = ItemsOf(Case(id).Assignment, ItemKind.Evidence).Single().Id; }
+  runas (Lars) { evidence = RepositoryItem.ForAssignment(Case(id).Assignment, ItemKind.Evidence).Single().Id; }
   runas (Omar) {
     Assert.Equal(0, RepositoryItem.Count());
     Assert.Equal(0, Assignment.Count());
@@ -452,7 +452,7 @@ void cancelling_an_assignment_calls_off_its_running_agent_work() {
     // One model call was made and paid for; no tool ran, and nothing was written to the case.
     Assert.Equal(1, receipt!.ModelCalls);
     Assert.Equal(0, receipt!.ToolCalls);
-    Assert.Equal(0, ItemsOf(a).Count);
+    Assert.Equal(0, RepositoryItem.ForAssignment(a).Count);
     Assert.Equal(200, a.Cost().TotalMicros);
   }
 }

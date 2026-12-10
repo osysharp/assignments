@@ -56,7 +56,7 @@ void work_an_agent_hands_on_is_attached_to_the_same_assignment_and_counted_once(
     // The evidence the resolver wrote down is the resolver's — written as its account, for whoever asked. (Tracing it
     // to the resolver's piece, and filing what each piece handed back, is Osysharp.WorkRepositories.Agents' — shown
     // by that bridge's own tests.)
-    var evidence = ItemsOf(a, ItemKind.Evidence).Single();
+    var evidence = RepositoryItem.ForAssignment(a, ItemKind.Evidence).Single();
     Assert.Equal(Agents.Of<Resolver>().Actor.Id, evidence.AddedBy!.Id);
   }
 }
