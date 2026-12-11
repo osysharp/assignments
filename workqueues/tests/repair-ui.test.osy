@@ -30,17 +30,17 @@ Guid TheRepairToTheProposal() {
   }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Carl) { AnswerRequest(Mine("Three readings"), RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" })); }
+  runas (Carl) { Mine("Three readings").Answer(RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" })); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(1));
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Ines) { AnswerRequest(Mine("Inspect the valve block"), RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
+  runas (Ines) { Mine("Inspect the valve block").Answer(RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(3));
   var link = "";
   runas (Mona) { link = Heard.Single(h => h.What == "mailed").About; }
-  AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
+  HumanRequest.AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
   LetItGoOn(repair);
   return repair;
 }

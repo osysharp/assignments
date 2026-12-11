@@ -20,11 +20,11 @@ app Pressworks {
   use Osysharp.Processes@2;
   use Osysharp.WorkRepositories@2;
   use Osysharp.WorkRepositories.Agents@3;
-  use Osysharp.HumanRequests@1;
+  use Osysharp.HumanRequests@2;
   use Osysharp.WorkQueues@1;
   use Osysharp.Llm@4;
   use Osysharp.Identity@0;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
   use Osysharp.Observability;

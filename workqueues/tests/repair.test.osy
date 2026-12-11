@@ -136,33 +136,33 @@ Guid TheFirstRepair() {
 
   // Wed 5 Mar: the customer's operator fills in the form.
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Carl) { AnswerRequest(Mine("Three readings"), RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" })); }
+  runas (Carl) { Mine("Three readings").Answer(RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" })); }
   LetItGoOn(repair);
 
   // Thu 6 Mar: Tariq has not answered. Fri 7 Mar: Ines, to whom it went on, has been out.
   TestClock.Advance(TimeSpan.FromDays(1));
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Ines) { AnswerRequest(Mine("Inspect the valve block"), RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
+  runas (Ines) { Mine("Inspect the valve block").Answer(RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
   LetItGoOn(repair);
 
   // Mon 10 Mar: the supplier answers through its link; the coordinator plans; Mona says no, then yes.
   TestClock.Advance(TimeSpan.FromDays(3));
   var link = "";
   runas (Mona) { link = Heard.Single(h => h.What == "mailed").About; }
-  AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
+  HumanRequest.AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
   LetItGoOn(repair);
-  runas (Mona) { AnswerRequest(Mine("Service coordinator proposes"), RequestAnswer.Reject("Not the whole block: Ines found the block sound. The pilot valve only.")); }
+  runas (Mona) { Mine("Service coordinator proposes").Answer(RequestAnswer.Reject("Not the whole block: Ines found the block sound. The pilot valve only.")); }
   LetItGoOn(repair);
-  runas (Mona) { AnswerRequest(Mine("Service coordinator proposes"), RequestAnswer.Approve()); }
+  runas (Mona) { Mine("Service coordinator proposes").Answer(RequestAnswer.Approve()); }
   LetItGoOn(repair);
 
   // Tue 11 Mar: Carl approves the cost. Thu 13 Mar: Ines fits the valve.
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Carl) { AnswerRequest(Mine("Approve the cost"), RequestAnswer.Approve()); }
+  runas (Carl) { Mine("Approve the cost").Answer(RequestAnswer.Approve()); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Ines) { AnswerRequest(Mine("Fit the pilot valve"), RequestAnswer.Of(new FittingReport { Done = "Pilot valve changed, seals renewed.", RanCleanOnTest = true })); }
+  runas (Ines) { Mine("Fit the pilot valve").Answer(RequestAnswer.Of(new FittingReport { Done = "Pilot valve changed, seals renewed.", RanCleanOnTest = true })); }
   LetItGoOn(repair);
   return repair;
 }
@@ -173,7 +173,7 @@ void TheSecondRepair(Guid repair) {
   // Mon 17 Mar: three faults in the first shift. The coordinator's model is down.
   TestClock.Advance(TimeSpan.FromDays(4));
   TheAgentsAnswer(coordinatorDown: true);
-  runas (Carl) { AnswerRequest(Mine("Did press P-200 run a shift clean?"), RequestAnswer.Of(new ShiftReport { RanClean = false, Faults = 3, Notes = "The same E41, about an hour into the shift." })); }
+  runas (Carl) { Mine("Did press P-200 run a shift clean?").Answer(RequestAnswer.Of(new ShiftReport { RanClean = false, Faults = 3, Notes = "The same E41, about an hour into the shift." })); }
   LetItGoOn(repair);
 
   // Tue 18 Mar: Mona finds it by hand. The coordinator, back, plans with what the job holds; she approves the cable.
@@ -183,18 +183,18 @@ void TheSecondRepair(Guid repair) {
   }
   TheAgentsAnswer();
   LetItGoOn(repair);
-  runas (Mona) { AnswerRequest(Mine("Service coordinator proposes"), RequestAnswer.Approve()); }
+  runas (Mona) { Mine("Service coordinator proposes").Answer(RequestAnswer.Approve()); }
   LetItGoOn(repair);
 
   // Wed 19 Mar: Carl approves the second quote. Fri 21 Mar: the cable is in. Mon 24 Mar: a whole shift clean.
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Carl) { AnswerRequest(Mine("Approve the cost"), RequestAnswer.Approve()); }
+  runas (Carl) { Mine("Approve the cost").Answer(RequestAnswer.Approve()); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Ines) { AnswerRequest(Mine("Fit the sensor cable"), RequestAnswer.Of(new FittingReport { Done = "New sensor cable, routed clear of the guard.", RanCleanOnTest = true })); }
+  runas (Ines) { Mine("Fit the sensor cable").Answer(RequestAnswer.Of(new FittingReport { Done = "New sensor cable, routed clear of the guard.", RanCleanOnTest = true })); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(3));
-  runas (Carl) { AnswerRequest(Mine("Did press P-200 run a shift clean?"), RequestAnswer.Of(new ShiftReport { RanClean = true, Faults = 0 })); }
+  runas (Carl) { Mine("Did press P-200 run a shift clean?").Answer(RequestAnswer.Of(new ShiftReport { RanClean = true, Faults = 0 })); }
   LetItGoOn(repair);
 }
 
@@ -245,7 +245,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var form = Mine("Three readings");
     Assert.Equal(RequestKind.Information, form.Asks);
     Assert.Equal("Machine repair", form.AskedByName);
-    AnswerRequest(form, RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" }));
+    form.Answer(RequestAnswer.Of(new PressureReadings { PilotBar = 38, MainBar = 210, WhenItFaults = "when it is warm, an hour or so in" }));
   }
   LetItGoOn(repair);
   runas (Tariq) {
@@ -272,7 +272,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
 
   // ── Fri 7 Mar. Ines inspects. The supplier, who has no account, is sent a link. ──
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Ines) { AnswerRequest(Mine("Inspect the valve block"), RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
+  runas (Ines) { Mine("Inspect the valve block").Answer(RequestAnswer.Of(new InspectionReport { Found = "The pilot valve's seat is scored. The block itself is sound.", PartNeeded = true })); }
   LetItGoOn(repair);
   var link = "";
   runas (Mona) {
@@ -283,14 +283,14 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     link = Heard.Single(h => h.What == "mailed").About;
   }
   // The link opens that one request, to whoever holds it — and nothing else of the workshop.
-  var seen = ViewByLink(AnswerLink.From(link));
+  var seen = RequestView.ReadByLink(AnswerLink.From(link));
   Assert.Equal("Do you have a pilot valve for a P-series press?", seen.Title);
   Assert.Equal(0, Assignment.Count());
   Assert.Equal(0, Repair.Count());
 
   // ── Mon 10 Mar. The supplier answers. The coordinator plans, and proposes an order. ──
   TestClock.Advance(TimeSpan.FromDays(3));
-  var sent = AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
+  var sent = HumanRequest.AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["InStock"] = "true", ["DeliveryDays"] = "2", ["Price"] = "140" } }, "Bo Ek");
   Assert.True(sent.Applied);
   LetItGoOn(repair);
   runas (Mona) {
@@ -306,14 +306,14 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     Assert.Equal(["Press P-200", "valve block assembly"], card.Call.Lines.Select(l => l.Named == "" ? l.Value : l.Named).ToList());
     Assert.Equal("", Press().PartOnOrder);
     // ⭐ She says no, and why. The reason reaches the coordinator, which proposes the smaller part.
-    AnswerRequest(approval, RequestAnswer.Reject("Not the whole block: Ines found the block sound. The pilot valve only."));
+    approval.Answer(RequestAnswer.Reject("Not the whole block: Ines found the block sound. The pilot valve only."));
   }
   LetItGoOn(repair);
   runas (Mona) {
     Assert.Equal("", Press().PartOnOrder);
     var again = Mine("Service coordinator proposes");
     Assert.Equal("The block is sound, so the pilot valve alone: in stock at Hydra Parts, two days.", again.Context);
-    AnswerRequest(again, RequestAnswer.Approve());
+    again.Answer(RequestAnswer.Approve());
   }
   LetItGoOn(repair);
   runas (Mona) {
@@ -335,13 +335,13 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var cost = Mine("Approve the cost");
     Assert.Equal(RequestKind.Approval, cost.Asks);
     Assert.Equal("r1", cost.SubjectVersion);
-    AnswerRequest(cost, RequestAnswer.Approve());
+    cost.Answer(RequestAnswer.Approve());
   }
   LetItGoOn(repair);
 
   // ── Thu 13 Mar. Ines, who inspected, fits the valve. Her test run is evidence, and closes nothing. ──
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Ines) { AnswerRequest(Mine("Fit the pilot valve"), RequestAnswer.Of(new FittingReport { Done = "Pilot valve changed, seals renewed.", RanCleanOnTest = true })); }
+  runas (Ines) { Mine("Fit the pilot valve").Answer(RequestAnswer.Of(new FittingReport { Done = "Pilot valve changed, seals renewed.", RanCleanOnTest = true })); }
   LetItGoOn(repair);
   runas (Mona) {
     var r = TheRepair(repair);
@@ -357,7 +357,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
   // ── Mon 17 Mar. It did not hold. The SAME job looks again; the coordinator cannot be reached. ──
   TestClock.Advance(TimeSpan.FromDays(4));
   TheAgentsAnswer(coordinatorDown: true);
-  runas (Carl) { AnswerRequest(Mine("Did press P-200 run a shift clean?"), RequestAnswer.Of(new ShiftReport { RanClean = false, Faults = 3, Notes = "The same E41, about an hour into the shift." })); }
+  runas (Carl) { Mine("Did press P-200 run a shift clean?").Answer(RequestAnswer.Of(new ShiftReport { RanClean = false, Faults = 3, Notes = "The same E41, about an hour into the shift." })); }
   LetItGoOn(repair);
   runas (Mona) {
     var r = TheRepair(repair);
@@ -390,7 +390,7 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var planning = CoordinatorsWork(repair, "Planning");
     Assert.Equal(["ListItems"], Trajectory.Of(planning.Id));
     Assert.Equal("The manager found the sensor's cable chafing on the guard. A cable cures that; the valve is new.", Mine("Service coordinator proposes").Context);
-    AnswerRequest(Mine("Service coordinator proposes"), RequestAnswer.Approve());
+    Mine("Service coordinator proposes").Answer(RequestAnswer.Approve());
   }
   LetItGoOn(repair);
 
@@ -400,16 +400,16 @@ void a_press_is_diagnosed_repaired_and_shown_to_run_and_the_same_job_is_opened_a
     var cost = Mine("Approve the cost");
     Assert.Equal("r2", cost.SubjectVersion);
     Assert.Contains("230.00 EUR", cost.FactsJson);
-    AnswerRequest(cost, RequestAnswer.Approve());
+    cost.Answer(RequestAnswer.Approve());
   }
   LetItGoOn(repair);
 
   // ── Fri 21 Mar. The cable is in. Mon 24 Mar. A whole shift clean. ──
   TestClock.Advance(TimeSpan.FromDays(2));
-  runas (Ines) { AnswerRequest(Mine("Fit the sensor cable"), RequestAnswer.Of(new FittingReport { Done = "New sensor cable, routed clear of the guard.", RanCleanOnTest = true })); }
+  runas (Ines) { Mine("Fit the sensor cable").Answer(RequestAnswer.Of(new FittingReport { Done = "New sensor cable, routed clear of the guard.", RanCleanOnTest = true })); }
   LetItGoOn(repair);
   TestClock.Advance(TimeSpan.FromDays(3));
-  runas (Carl) { AnswerRequest(Mine("Did press P-200 run a shift clean?"), RequestAnswer.Of(new ShiftReport { RanClean = true, Faults = 0 })); }
+  runas (Carl) { Mine("Did press P-200 run a shift clean?").Answer(RequestAnswer.Of(new ShiftReport { RanClean = true, Faults = 0 })); }
   LetItGoOn(repair);
 
   runas (Mona) {
@@ -538,7 +538,7 @@ void each_reader_of_a_repair_sees_what_is_theirs() {
   // The supplier's link: used, it opens its one request with what was answered — and still nothing else.
   var link = "";
   runas (Mona) { link = Heard.Single(h => h.What == "mailed").About; }
-  Assert.Equal("Do you have a pilot valve for a P-series press?", ViewByLink(AnswerLink.From(link)).Title);
+  Assert.Equal("Do you have a pilot valve for a P-series press?", RequestView.ReadByLink(AnswerLink.From(link)).Title);
   Assert.Equal(0, HumanRequest.Count());
   Assert.Equal(0, Repair.Count());
 }

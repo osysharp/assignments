@@ -63,8 +63,8 @@ void an_answer_closes_the_work_and_completes_nothing() {
   var job = OpenPressJob();
   runas (Dana) { AskCustomerToApprove(JobBy(job), Carl, 480m); AskForAVisit(JobBy(job), Tariq); }
   Background.Settle();
-  runas (Carl) { AnswerRequest(Requests.Mine().Single(), RequestAnswer.Approve()); }
-  runas (Tariq) { AnswerRequest(Requests.Mine().Single(), RequestAnswer.Choose("next-week")); }
+  runas (Carl) { Requests.Mine().Single().Answer(RequestAnswer.Approve()); }
+  runas (Tariq) { Requests.Mine().Single().Answer(RequestAnswer.Choose("next-week")); }
   Background.Settle();
   runas (Mona) {
     var a = JobBy(job);
@@ -105,7 +105,7 @@ void a_request_called_off_or_out_of_time_closes_its_work_and_waives_nothing() {
     Assert.Equal(WorkState.Open, AssignmentWork.Single(w => w.Subject == quote).State);
     Assert.Contains("Approve the cost of the repair?: its date passed with no answer. It still waits.", a.RecentActivity().Select(l => l.Said).ToList());
     // The manager calls the visit question off.
-    CancelRequest(HumanRequest.Single(r => r.Id == visit), "The site is closed this month.");
+    HumanRequest.Single(r => r.Id == visit).CallOff("The site is closed this month.");
     Workflow.Settle(HumanRequest.Single(r => r.Id == visit));
   }
   // Ten days on, the approval has run out of time.
@@ -174,7 +174,7 @@ void what_an_agent_proposes_while_working_for_an_assignment_is_the_assignments_t
     var mine = Requests.Mine().Single();
     Assert.Equal("Diagnoser proposes: Order a part", mine.Title);
     Assert.Equal("Press P-200 faults intermittently", AssignmentTag.OfRequest(mine.Id)!.Title);
-    AnswerRequest(mine, RequestAnswer.Approve());
+    mine.Answer(RequestAnswer.Approve());
     Background.Settle();
     Workflow.Settle(AgentWait.Single());
     Background.Settle();

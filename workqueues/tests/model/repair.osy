@@ -594,5 +594,5 @@ public void CallRepairOff(Repair r) { RepairFlow.RaiseCallOff(r); }
 
 /// The mail the workshop "sends": the link for somebody with no account.
 [On] void MailTheLink(HumanRequestPut e) {
-  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", About = AnswerLinkFor(e.Request) }; }
+  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", About = e.Request.NewAnswerLink() }; }
 }

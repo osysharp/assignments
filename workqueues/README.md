@@ -8,7 +8,7 @@ work, and stays in step with it.
 
 ```osy
 use Osysharp.Assignments@3;
-use Osysharp.HumanRequests@1;
+use Osysharp.HumanRequests@2;
 use Osysharp.Assignments.WorkQueues@2;
 
 var request = AssignmentRequests.Ask(job, new NewRequest {
@@ -85,8 +85,8 @@ void an_answer_closes_the_work_and_completes_nothing() {
   var job = OpenPressJob();
   runas (Dana) { AskCustomerToApprove(JobBy(job), Carl, 480m); AskForAVisit(JobBy(job), Tariq); }
   Background.Settle();
-  runas (Carl) { AnswerRequest(Requests.Mine().Single(), RequestAnswer.Approve()); }
-  runas (Tariq) { AnswerRequest(Requests.Mine().Single(), RequestAnswer.Choose("next-week")); }
+  runas (Carl) { Requests.Mine().Single().Answer(RequestAnswer.Approve()); }
+  runas (Tariq) { Requests.Mine().Single().Answer(RequestAnswer.Choose("next-week")); }
   Background.Settle();
   runas (Mona) {
     var a = JobBy(job);

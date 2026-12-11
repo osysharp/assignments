@@ -8,7 +8,7 @@ using Osysharp.WorkQueues;
 
 /// ⭐ WHAT AN ASSIGNMENT ASKS OF PEOPLE.
 public class AssignmentRequests {
-  /// ⭐ PUT A REQUEST FOR AN ASSIGNMENT. The same call as `PutRequest(ask)`, with the request attached to the
+  /// ⭐ PUT A REQUEST FOR AN ASSIGNMENT. The same call as `HumanRequest.Put(ask)`, with the request attached to the
   /// assignment as a piece of its work: who the next step is with, when it is wanted by, and — when it is answered,
   /// runs out of time or is called off — how it ended. Asked again under the same `key` (a process step that is run
   /// again), the request already put is answered.
@@ -23,7 +23,7 @@ public class AssignmentRequests {
       }
     }
     if (ask.WaitingWork == null) { ask.WaitingWork = Subject.Of(AssignmentWaits, a.Id, a.Title); }
-    var request = PutRequest(ask);
+    var request = HumanRequest.Put(ask);
     Attach(a, request, key, branch);
     return request;
   }
@@ -92,7 +92,7 @@ public class AssignmentRequests {
   internal static void ClosedWhenAnswered(HumanRequestAnswered e) {
     var work = OpenWorkOf(e.Request);
     if (work == null) { return; }
-    var outcome = OutcomeOf(e.Request);
+    var outcome = e.Request.Outcome();
     var who = outcome.ByName == "" ? "Somebody" : outcome.ByName;
     var said = outcome.Approved ? $"Approved by {who}."
              : outcome.Rejected ? $"Not approved by {who}: {outcome.Comment}"
