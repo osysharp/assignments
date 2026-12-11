@@ -129,22 +129,22 @@ Guid TheResponseToThePlan() {
 
   // Tue 6 May: Deniz says what the UK needs. The planner plans each region in turn.
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Deniz) { AnswerRequest(Mine("How many housings"), RequestAnswer.Of(new RegionNeed { Housings = 30 })); }
+  runas (Deniz) { Mine("How many housings").Answer(RequestAnswer.Of(new RegionNeed { Housings = 30 })); }
   LetItGoOn(disruption);
-  runas (Bram) { AnswerRequest(Proposed(), RequestAnswer.Reject("We need 80, not 100. Do not take what the other regions need.")); }
+  runas (Bram) { Proposed().Answer(RequestAnswer.Reject("We need 80, not 100. Do not take what the other regions need.")); }
   LetItGoOn(disruption);
-  runas (Bram) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Bram) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
-  runas (Clara) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Clara) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
-  runas (Clara) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Clara) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
-  runas (Deniz) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Deniz) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
 
   // Wed 7 May: Astrid approves the plan as a whole.
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Astrid) { AnswerRequest(Mine("Approve the recovery plan"), RequestAnswer.Approve()); }
+  runas (Astrid) { Mine("Approve the recovery plan").Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
   return disruption;
 }
@@ -161,7 +161,7 @@ void TheResponseToTheShortfall(Guid disruption) {
   TestClock.Advance(TimeSpan.FromDays(1));
   var link = "";
   runas (Astrid) { link = Heard.Single(h => h.What == "mailed").About; }
-  AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["CanDeliver"] = "true", ["PriceEach"] = "46" } }, "Mateo Ruiz");
+  HumanRequest.AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["CanDeliver"] = "true", ["PriceEach"] = "46" } }, "Mateo Ruiz");
   LetItGoOn(disruption);
 
   // Fri 9 May: the UK's job is handed to Bram.
@@ -185,10 +185,10 @@ void TheResponseFromTheShortfall(Guid disruption) {
   TestClock.Advance(TimeSpan.FromDays(1));
   runas (Astrid) {
     ClaimOf(Region("Nordics").Job!.Id).Cut(50, "Nordic orders 14 to 19 can ship in June.");
-    AnswerRequest(Mine("Housings in the Malmö warehouse: more is held"), RequestAnswer.Say("The Nordics give way by 30."));
+    Mine("Housings in the Malmö warehouse: more is held").Answer(RequestAnswer.Say("The Nordics give way by 30."));
   }
   LetItGoOn(disruption);
-  runas (Bram) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Bram) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
 
   // Fri 16 May: both regions report.
@@ -240,21 +240,21 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
 
   // ── Tue 6 May. The UK's lead says what no agent worked out. Then each region is planned, in turn. ──
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Deniz) { AnswerRequest(Mine("How many housings"), RequestAnswer.Of(new RegionNeed { Housings = 30 })); }
+  runas (Deniz) { Mine("How many housings").Answer(RequestAnswer.Of(new RegionNeed { Housings = 30 })); }
   LetItGoOn(disruption);
   // Nordics first. The planner would take 100; taking stock is the lead's to approve, and he says no.
   runas (Bram) {
     var proposal = Proposed();
     Assert.Equal("Nordic orders are the largest, and a margin of 20 covers breakage in transit.", proposal.Context);
-    AnswerRequest(proposal, RequestAnswer.Reject("We need 80, not 100. Do not take what the other regions need."));
+    proposal.Answer(RequestAnswer.Reject("We need 80, not 100. Do not take what the other regions need."));
   }
   LetItGoOn(disruption);
   runas (Astrid) { Assert.Equal(0, Stock().Held); }
-  runas (Bram) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Bram) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
   runas (Astrid) { Assert.Equal(80, Stock().Held); }
   // DACH next. Its lead approves 60 — and the stock refuses it: two regions cannot hold the same housings.
-  runas (Clara) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Clara) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
   runas (Astrid) {
     Assert.Equal(80, Stock().Held);
@@ -267,11 +267,11 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   // It takes what is left, and asks the foundry outside for the rest.
   runas (Clara) {
     Assert.Equal("40 are left in Malmö: take those, and find the other 20 elsewhere.", Proposed().Context);
-    AnswerRequest(Proposed(), RequestAnswer.Approve());
+    Proposed().Answer(RequestAnswer.Approve());
   }
   LetItGoOn(disruption);
   // The UK last: nothing is left, and it waits its turn. Its job says what it waits for.
-  runas (Deniz) { AnswerRequest(Proposed(), RequestAnswer.Approve()); }
+  runas (Deniz) { Proposed().Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
   runas (Astrid) {
     Assert.Equal(ResponseStage.Deciding, StageOf(disruption));
@@ -292,14 +292,14 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
 
   // ── Wed 7 May. Approved. Thu 8 May. The foundry answers through its link. ──
   TestClock.Advance(TimeSpan.FromDays(1));
-  runas (Astrid) { AnswerRequest(Mine("Approve the recovery plan"), RequestAnswer.Approve()); }
+  runas (Astrid) { Mine("Approve the recovery plan").Answer(RequestAnswer.Approve()); }
   LetItGoOn(disruption);
   runas (Astrid) { Assert.Equal(ResponseStage.Executing, StageOf(disruption)); }
   TestClock.Advance(TimeSpan.FromDays(1));
   var link = "";
   runas (Astrid) { link = Heard.Single(h => h.What == "mailed").About; }
-  Assert.Equal("Can you deliver 20 H-40 housings by 23 May?", ViewByLink(AnswerLink.From(link)).Title);
-  AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["CanDeliver"] = "true", ["PriceEach"] = "46" } }, "Mateo Ruiz");
+  Assert.Equal("Can you deliver 20 H-40 housings by 23 May?", RequestView.ReadByLink(AnswerLink.From(link)).Title);
+  HumanRequest.AnswerByLink(AnswerLink.From(link), new RequestAnswer { Values = new Dictionary<string, string> { ["CanDeliver"] = "true", ["PriceEach"] = "46" } }, "Mateo Ruiz");
   LetItGoOn(disruption);
   runas (Clara) {
     var said = RepositoryItem.Keyed(Region("DACH").Job!, "foundry")!;
@@ -350,7 +350,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
   TestClock.Advance(TimeSpan.FromDays(1));
   runas (Astrid) {
     ClaimOf(Region("Nordics").Job!.Id).Cut(50, "Nordic orders 14 to 19 can ship in June.");
-    AnswerRequest(Mine("Housings in the Malmö warehouse: more is held"), RequestAnswer.Say("The Nordics give way by 30."));
+    Mine("Housings in the Malmö warehouse: more is held").Answer(RequestAnswer.Say("The Nordics give way by 30."));
   }
   LetItGoOn(disruption);
   runas (Bram) {
@@ -361,7 +361,7 @@ void a_disruption_is_answered_region_by_region_from_one_stock_and_planned_again_
     var proposal = Proposed();
     Assert.EndsWith("proposes: Move orders to next month", proposal.Title);
     Assert.Equal("Orders 14 to 19 are not due at the customer's site until June: move those, and ship the rest now.", proposal.Context);
-    AnswerRequest(proposal, RequestAnswer.Approve());
+    proposal.Answer(RequestAnswer.Approve());
   }
   LetItGoOn(disruption);
   runas (Astrid) {
@@ -480,7 +480,7 @@ void each_reader_of_a_response_sees_what_is_theirs() {
   // The foundry's link: used, it opens its one request with what was answered — and nothing else.
   var link = "";
   runas (Astrid) { link = Heard.Single(h => h.What == "mailed").About; }
-  Assert.Equal("Can you deliver 20 H-40 housings by 23 May?", ViewByLink(AnswerLink.From(link)).Title);
+  Assert.Equal("Can you deliver 20 H-40 housings by 23 May?", RequestView.ReadByLink(AnswerLink.From(link)).Title);
   Assert.Equal(0, HumanRequest.Count());
   Assert.Equal(0, SharedPool.Count());
 }

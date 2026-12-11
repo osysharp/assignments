@@ -11,7 +11,7 @@ app Pumpworks {
   use Osysharp.Assignments.Allocations@2;
   use Osysharp.Assignments.Agents@3;
   use Osysharp.Assignments.WorkQueues@2;
-  use Osysharp.HumanRequests@1;
+  use Osysharp.HumanRequests@2;
   use Osysharp.HumanRequests.Processes@2;
   use Osysharp.Processes@2;
   use Osysharp.Agents@4;
@@ -21,10 +21,10 @@ app Pumpworks {
   use Osysharp.Agents.Processes@3;
   use Osysharp.WorkRepositories@2;
   use Osysharp.WorkRepositories.Agents@3;
-  use Osysharp.WorkQueues@1;
+  use Osysharp.WorkQueues@2;
   use Osysharp.Llm@4;
   use Osysharp.Identity@0;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
   use Osysharp.Observability;

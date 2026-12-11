@@ -90,7 +90,7 @@ void a_regions_lead_reads_the_revised_plan_the_planner_proposes_in_his_inbox() {
   TestClock.Advance(TimeSpan.FromDays(1));
   runas (Astrid) {
     ClaimOf(Region("Nordics").Job!.Id).Cut(50, "Nordic orders 14 to 19 can ship in June.");
-    AnswerRequest(Mine("Housings in the Malmö warehouse: more is held"), RequestAnswer.Say("The Nordics give way by 30."));
+    Mine("Housings in the Malmö warehouse: more is held").Answer(RequestAnswer.Say("The Nordics give way by 30."));
   }
   LetItGoOn(disruption);
   Guid item = Guid.Empty;

@@ -621,7 +621,7 @@ public void StockCounted(Disruption d, int onHand, string why) { d.Stock.Correct
   if (r.OutsideEmail == "" || r.SubjectType != "SalesRegion") { return; }
   var region = SalesRegion.FirstOrDefault(x => x.Id == r.SubjectId);
   if (region == null || region!.Job == null || region!.Job!.State != AssignmentState.Open) { return; }
-  var answer = OutcomeOf(r);
+  var answer = r.Outcome();
   var offer = answer.As<FoundryOffer>();
   RepositoryItem.Keep(region!.Job!, new NewItem { Kind = ItemKind.Correspondence, Key = "foundry", Title = r.OutsideName + " on the housings",
                                       Content = (offer.CanDeliver ? "Can deliver in time, at " : "Cannot deliver in time; the price would be ") + offer.PriceEach.ToString("0") + " EUR each.",
@@ -639,7 +639,7 @@ entity Heard {
 }
 
 [On] void MailTheLink(HumanRequestPut e) {
-  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", To = e.Request.OutsideEmail, Title = e.Request.Title, About = AnswerLinkFor(e.Request) }; }
+  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", To = e.Request.OutsideEmail, Title = e.Request.Title, About = e.Request.NewAnswerLink() }; }
 }
 
 [AuthMethod]
