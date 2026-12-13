@@ -90,7 +90,7 @@ AgentCast ThePlantsAgents(Disruption d) {
 }
 
 void TheAgentsAnswer() {
-  ScriptedAnswer.Stub((model, request) => ThePlantsAgents(Disruption.Single()).Answer(model, request));
+  ScriptedModel.AnswerFor.Stub((model, request) => ThePlantsAgents(Disruption.Single()).Answer(model, request));
 }
 
 /// Let whatever waits look again.

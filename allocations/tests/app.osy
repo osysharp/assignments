@@ -22,7 +22,7 @@ app Pumpworks {
   use Osysharp.WorkRepositories@2;
   use Osysharp.WorkRepositories.Agents@3;
   use Osysharp.WorkQueues@2;
-  use Osysharp.Llm@4;
+  use Osysharp.Llm@5;
   use Osysharp.Identity@1;
   use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
