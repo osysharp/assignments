@@ -6,7 +6,7 @@ using Osysharp.Llm;
 partial entity Assignment {
   // What is attached to it and linked to it, what was done once for it, and what it has cost.
 
-  /// The scope an assignment's model calls are charged to — `assignment:8f1c…`. A budget set on it (`SetBudget`
+  /// The scope an assignment's model calls are charged to — `assignment:8f1c…`. A budget set on it (`LlmBudget.Set`
   /// with the scope `assignment`) counts every call that names it.
   public string ModelScope() { return "assignment:" + this.Id.ToString(); }
 
@@ -43,7 +43,7 @@ partial entity Assignment {
     cost.WorkMicros = AssignmentWork.Where(w => w.Assignment == this).Sum(w => w.CostMicros);
     // What the model kit counted against the assignment's limit, asked of the kit (its count is not the caller's to
     // read) and summed where it is stored, so a call settled a moment ago in a unit of work of its own is counted.
-    var charged = (long)Math.Round(SpentAgainst(this.ModelScope()) * 1000000m);
+    var charged = (long)Math.Round(LlmAllowance.SpentAgainst(this.ModelScope()) * 1000000m);
     // Work whose calls named this scope as they were made is in that figure already: its share is the work's, the
     // rest is the assignment's own — which, while such work is still running, includes what it has spent so far.
     cost.OwnMicros = Math.Max(0, charged - this.ChargedWork());
@@ -61,7 +61,7 @@ partial entity Assignment {
   public void RequireRoom() {
     var cost = this.Cost();
     if (cost.Spent) {
-      throw new AssignmentBudgetSpent($"“{this.Title}” has spent its budget (${Dollars(cost.TotalMicros)} of ${Dollars(cost.BudgetMicros)}). Nothing more is started on its account.");
+      throw new AssignmentBudgetSpent($"“{this.Title}” has spent its budget (${LlmSpend.Dollars(cost.TotalMicros)} of ${LlmSpend.Dollars(cost.BudgetMicros)}). Nothing more is started on its account.");
     }
   }
 

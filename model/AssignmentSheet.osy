@@ -79,7 +79,7 @@ public class AssignmentSheet {
       } else {
         line.Standing = w.State.Label + (w.Result == "" ? "" : ": " + w.Result);
       }
-      line.Cost = w.CostMicros == 0 ? "" : "$" + Dollars(w.CostMicros);
+      line.Cost = w.CostMicros == 0 ? "" : "$" + LlmSpend.Dollars(w.CostMicros);
       sheet.Work.Add(line);
     }
 
@@ -101,7 +101,7 @@ public class AssignmentSheet {
 
     var cost = row.Cost();
     sheet.HasBudget = cost.BudgetMicros > 0;
-    sheet.CostWords = "$" + Dollars(cost.TotalMicros) + (sheet.HasBudget ? " of $" + Dollars(cost.BudgetMicros) : "");
+    sheet.CostWords = "$" + LlmSpend.Dollars(cost.TotalMicros) + (sheet.HasBudget ? " of $" + LlmSpend.Dollars(cost.BudgetMicros) : "");
     sheet.BudgetPercent = sheet.HasBudget ? (int)Math.Min(100, cost.TotalMicros * 100 / cost.BudgetMicros) : 0;
 
     sheet.Activity = row.RecentActivity(activity);

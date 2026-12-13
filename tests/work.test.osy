@@ -92,7 +92,7 @@ void a_piece_of_works_date_moves_only_with_a_reason_and_the_move_is_kept() {
 [Test(Floor)]
 void a_model_call_charged_to_an_assignment_is_counted_on_it() {
   var job = OpenPressJob();
-  ScriptedAnswer.Stub((model, request) => Scripted.Text("Waiting on the supplier.", 300, 40));
+  ScriptedModel.AnswerFor.Stub((model, request) => Scripted.Text("Waiting on the supplier.", 300, 40));
   runas (Tariq) {
     Assert.Equal(0, Job(job).Cost().TotalMicros);
     Assert.Equal("Waiting on the supplier.", Summarise(Job(job)));
@@ -108,7 +108,7 @@ void a_model_call_charged_to_an_assignment_is_counted_on_it() {
   }
   // The meter has each call under the assignment's scope — what the manager reads.
   runas (Mona) {
-    Assert.Equal(0.001m, SpentOn(Job(job).ModelScope()));
+    Assert.Equal(0.001m, ModelCall.SpentOn(Job(job).ModelScope()));
     Assert.Equal(2, ModelCall.Count(c => c.Purpose == "status summary"));
   }
 }
@@ -118,7 +118,7 @@ void a_call_that_does_not_fit_the_assignments_budget_is_refused_before_anything_
   var job = OpenPressJob();
   List<string> asked = [];
   // Each answer costs 1000 + 5×200 = 2000 millionths; room for about 5000 is reserved before a call leaves.
-  ScriptedAnswer.Stub((model, request) => { asked.Add(model); return Scripted.Text("A summary.", 1000, 200); });
+  ScriptedModel.AnswerFor.Stub((model, request) => { asked.Add(model); return Scripted.Text("A summary.", 1000, 200); });
   runas (Dana) { Job(job).SetBudget(0.01m); }       // a cent for the whole job
   runas (Tariq) {
     Summarise(Job(job));
@@ -171,7 +171,7 @@ void what_attached_work_spent_is_counted_once_however_often_it_reports() {
 
 [Test(Floor)]
 void an_assignment_counts_what_was_spent_under_it() {
-  ScriptedAnswer.Stub((model, request) => Scripted.Text("A summary.", 300, 40));
+  ScriptedModel.AnswerFor.Stub((model, request) => Scripted.Text("A summary.", 300, 40));
   Assignment? top = null;
   Assignment? below = null;
   runas (Mona) {

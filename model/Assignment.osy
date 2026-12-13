@@ -104,7 +104,7 @@ public entity Assignment {
     deny update AnonymisedAt, ErasedWhy except via Anonymise;
     deny update DueAt except via MoveDeadline;
     deny update StalledAfterMinutes except via SetStalledAfter;
-    deny update BudgetMicros except via SetBudget;
+    deny update BudgetMicros except via Assignment.SetBudget;
     deny update LastActivityAt, LastProgressAt, Lines except via RecordActivity;
     deny delete;
   }

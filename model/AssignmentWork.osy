@@ -45,7 +45,7 @@ public entity AssignmentWork {
   /// What it has spent on models, in millionths of a US dollar.
   long CostMicros = 0;
   /// Its model calls named the assignment's own scope as they were made (`Assignment.ModelCall`), so the assignment had
-  /// already been charged — and held to its budget — while the work ran; `CostMicros` is then this work's share of
+  /// already been charged — and held to its budget — while the work ran; `LlmPricePoint.CostMicros` is then this work's share of
   /// that, not something to add to it.
   bool ChargedAsSpent = false;
   /// How it ended, or what it produced, in words.
