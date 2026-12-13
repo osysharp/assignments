@@ -27,8 +27,8 @@
 //     policy OverseesAssignments         => IsLead;      // reads and acts on every assignment
 //     policy AcceptsAssignmentExceptions => IsManager;   // closes one with a criterion unmet, in writing
 package Osysharp.Assignments {
-  version     "3.0.0";
-  minPlatform "0.28.0";
+  version     "3.1.0";
+  minPlatform "0.29.4";
   summary     "durable assignments: a piece of work somebody asked for, owned until its outcome is reached — completion by declared criteria (or a written exception), re-openable with its record; agent runs, processes, requests and handoffs attached to it; progress told apart from activity; waiting, blocked, overdue and stalled worked out with their reasons; linked and nested assignments; and what it has cost.";
 
   layout "Osysharp.Assignments" members;
@@ -39,7 +39,7 @@ package Osysharp.Assignments {
   personal Identity;
   personal Content;
   // Who asked, who owns it, who is on it.
-  use Osysharp.Identity@0;
+  use Osysharp.Identity@1;
   // What it has spent on models: the assignment is a scope calls are charged to and a limit they are held to.
   use Osysharp.Llm@4;
   // The assignment's own views — themed by the app.

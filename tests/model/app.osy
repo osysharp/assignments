@@ -31,8 +31,8 @@ policy ManagesModelSpend => IsManager;
 /// Somebody at the workshop, or one of its customers.
 entity Person : Principal {
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
   }
 }
 
