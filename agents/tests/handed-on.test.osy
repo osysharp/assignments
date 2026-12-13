@@ -26,7 +26,7 @@ void work_an_agent_hands_on_is_attached_to_the_same_assignment_and_counted_once(
   Guid leading = Guid.Empty;
   runas (Sana) {
     var cast = LeadingTheCase(Case(id));
-    ScriptedAnswer.Stub((model, request) => cast.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => cast.Answer(model, request));
     var outcome = Lead(Case(id));
     Assert.Equal("", outcome.Problem);
     Assert.True(outcome.Result.Lost);
@@ -76,7 +76,7 @@ void a_specialist_that_is_not_on_the_assignment_is_not_attached_and_the_case_say
       .Plays<Resolver>(AgentScript.Of(
         Says.Tool(Actions.Of(TrackParcel), OrderArg(c)),
         Says.HandBack(new DeliveryFinding { Lost = true, What = "Held at the depot.", Suggests = "refund" })));
-    ScriptedAnswer.Stub((model, request) => cast.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => cast.Answer(model, request));
     var outcome = Lead(c, withTheResolver: false);
     Assert.Equal("", outcome.Problem);
     leading = outcome.Task;

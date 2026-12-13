@@ -106,13 +106,13 @@ void agent_work_that_had_finished_is_answered_from_its_receipt_with_no_model_cal
   Guid first = Guid.Empty;
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     first = Investigate(Case(id)).Task;
   }
   Background.Settle();
   runas (Sana) {
     // The step is run again — a process that was restarted after the work had finished. No model answers this time.
-    ScriptedAnswer.Stub((model, request) => { throw new InvalidOperationException("No model should be asked."); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { throw new InvalidOperationException("No model should be asked."); });
     var again = Investigate(Case(id));
     Assert.True(again.Done);
     Assert.Equal(first, again.Task);
@@ -153,7 +153,7 @@ void a_specialist_that_is_not_on_the_assignment_is_not_attached_and_the_case_say
       .Plays<Resolver>(AgentScript.Of(
         Says.Tool(Actions.Of(TrackParcel), OrderArg(c)),
         Says.HandBack(new DeliveryFinding { Lost = true, What = "Held at the depot.", Suggests = "refund" })));
-    ScriptedAnswer.Stub((model, request) => cast.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => cast.Answer(model, request));
     var outcome = Lead(c, withTheResolver: false);
     Assert.Equal("", outcome.Problem);
     leading = outcome.Task;
@@ -188,7 +188,7 @@ void work_that_failed_is_a_new_attempt_beside_the_old_one() {
   runas (Sana) {
     // The model never manages a finding that fits: the work fails.
     var bad = AgentScript.Of(Says.HandBack(new DeliveryFinding { Suggests = "shrug" }), Says.HandBack(new DeliveryFinding { Suggests = "dunno" }));
-    ScriptedAnswer.Stub((model, request) => bad.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => bad.Answer(model, request));
     var failed = Investigate(Case(id));
     Assert.Equal(AgentTaskStatus.Failed, failed.Status);
     var a = Case(id).Assignment;
@@ -198,7 +198,7 @@ void work_that_failed_is_a_new_attempt_beside_the_old_one() {
     Assert.Equal(400, a.Cost().WorkMicros);
 
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Assert.True(Investigate(Case(id)).Done);
     a = Case(id).Assignment;
     Assert.Equal(WorkState.Failed, a.WorkKeyed("investigate")!.State);

@@ -11,7 +11,7 @@ app Teashop {
   use Osysharp.WorkRepositories@2;
   use Osysharp.Agents@5;
   use Osysharp.Agents.Testing@2;
-  use Osysharp.Llm@4;
+  use Osysharp.Llm@5;
   use Osysharp.Identity@1;
   use Osysharp.Observability;
   use Osysharp.Workflow;

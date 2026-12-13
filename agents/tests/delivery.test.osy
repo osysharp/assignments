@@ -35,7 +35,7 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
   Guid investigation = Guid.Empty;
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var outcome = Investigate(Case(id));
     Assert.True(outcome.Done);
     Assert.True(outcome.Result.Lost);
@@ -82,7 +82,7 @@ void a_delivery_case_is_carried_from_the_customers_report_to_a_verified_outcome_
   runas (Sana) {
     Assert.True(Case(id).Assignment.Conditions().Clear);
     var script = SettlementScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => request.Tools.Count == 0
+    ScriptedModel.AnswerFor.Stub((model, request) => request.Tools.Count == 0
       ? Scripted.Text("The parcel was lost in transit; the order was refunded in full and the customer told.")
       : script.Answer(model, request));
     var settled = Settle(Case(id));
@@ -158,7 +158,7 @@ void an_assignment_resumes_after_a_crash_during_agent_work() {
   runas (Sana) {
     // The model answers twice, and then the process dies under it.
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => {
+    ScriptedModel.AnswerFor.Stub((model, request) => {
       if (TurnOf(request) >= 2) { throw new InvalidOperationException("The process died."); }
       return script.Answer(model, request);
     });
@@ -181,7 +181,7 @@ void an_assignment_resumes_after_a_crash_during_agent_work() {
   Guid finished = Guid.Empty;
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var outcome = Investigate(Case(id));
     Assert.True(outcome.Done);
     finished = outcome.Task;
@@ -225,7 +225,7 @@ void an_assignment_resumes_after_a_crash_during_a_tool_call_without_repeating_it
   runas (Sana) {
     // The model asks for the refund; the refund is made; and the process dies before the model hears about it.
     var script = SettlementScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => {
+    ScriptedModel.AnswerFor.Stub((model, request) => {
       if (TurnOf(request) >= 1) { throw new InvalidOperationException("The process died."); }
       return script.Answer(model, request);
     });
@@ -237,7 +237,7 @@ void an_assignment_resumes_after_a_crash_during_a_tool_call_without_repeating_it
   // The step is run again from the top: the model asks for the refund a second time.
   runas (Sana) {
     var script = SettlementScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => {
+    ScriptedModel.AnswerFor.Stub((model, request) => {
       NoteToolResults(request);
       return script.Answer(model, request);
     });
@@ -261,13 +261,13 @@ void agent_work_that_had_finished_is_answered_from_its_receipt_with_no_model_cal
   Guid first = Guid.Empty;
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     first = Investigate(Case(id)).Task;
   }
   Background.Settle();
   runas (Sana) {
     // The step is run again — a process that was restarted after the work had finished. No model answers this time.
-    ScriptedAnswer.Stub((model, request) => { throw new InvalidOperationException("No model should be asked."); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { throw new InvalidOperationException("No model should be asked."); });
     var again = Investigate(Case(id));
     Assert.True(again.Done);
     Assert.Equal(first, again.Task);
@@ -286,7 +286,7 @@ void work_that_failed_is_a_new_attempt_beside_the_old_one() {
   runas (Sana) {
     // The model never manages a finding that fits: the work fails.
     var bad = AgentScript.Of(Says.HandBack(new DeliveryFinding { Suggests = "shrug" }), Says.HandBack(new DeliveryFinding { Suggests = "dunno" }));
-    ScriptedAnswer.Stub((model, request) => bad.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => bad.Answer(model, request));
     var failed = Investigate(Case(id));
     Assert.Equal(AgentTaskStatus.Failed, failed.Status);
     var a = Case(id).Assignment;
@@ -296,7 +296,7 @@ void work_that_failed_is_a_new_attempt_beside_the_old_one() {
     Assert.Equal(400, a.Cost().WorkMicros);
 
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Assert.True(Investigate(Case(id)).Done);
     a = Case(id).Assignment;
     Assert.Equal(WorkState.Failed, a.WorkKeyed("investigate")!.State);
@@ -317,7 +317,7 @@ void budget_exhaustion_completes_partially_with_the_findings_kept() {
       Says.Tool(Actions.Of(TrackParcel), OrderArg(Case(id)), 3000, 600),
       Says.Tool(Actions.Of(NoteEvidence), EvidenceArgs(Case(id)), 3000, 600),
       Says.HandBack(new DeliveryFinding { Lost = true, Suggests = "refund" }, 3000, 600));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var outcome = Glance(Case(id));
     Assert.Equal(AgentTaskStatus.Stopped, outcome.Status);
 
@@ -346,7 +346,7 @@ void an_assignment_whose_budget_is_spent_starts_no_more_agent_work() {
   var id = NoraReports();
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Investigate(Case(id));
     // The lead trims the case's budget to less than it has already spent.
     Case(id).Assignment.SetBudget(0.0005m);
@@ -385,7 +385,7 @@ void somebody_who_is_not_on_a_case_gives_the_agent_no_work_on_it() {
   // Tim is in support, and may give the agent work — on his own cases. He is not on Nora's.
   runas (Tim) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var refused = Assert.Throws<NotFoundException>(() => Investigate(Case(id)));
     Assert.Contains("that the current caller cannot read", refused.Message);
   }
@@ -393,7 +393,7 @@ void somebody_who_is_not_on_a_case_gives_the_agent_no_work_on_it() {
   runas (Sana) { Case(id).Assignment.Involve(Tim, ParticipantRole.Observer); }
   runas (Tim) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Assert.Equal("Order T-1042 has not arrived", Case(id).Assignment.Title);
     Assert.Denied(() => Investigate(Case(id)));
   }
@@ -410,7 +410,7 @@ void the_agent_writes_to_a_case_only_what_whoever_asked_may() {
   // The lead oversees every case and asks the agent to look. Its tools run as the agent, for him: both may write.
   runas (Lars) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Assert.True(Investigate(Case(id)).Done);
     Assert.Equal(1, RepositoryItem.ForAssignment(Case(id).Assignment, ItemKind.Evidence).Count);
   }
@@ -432,7 +432,7 @@ void cancelling_an_assignment_calls_off_its_running_agent_work() {
   var id = NoraReports();
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => {
+    ScriptedModel.AnswerFor.Stub((model, request) => {
       // While the model is "thinking" about its first answer, the case is called off.
       if (TurnOf(request) == 0) { CallCaseOff(id, "The customer found the parcel at a neighbour's."); }
       return script.Answer(model, request);
@@ -464,7 +464,7 @@ void agent_work_is_charged_to_its_assignment_as_it_spends_and_held_to_what_is_le
   var id = NoraReports();
   runas (Sana) {
     var script = InvestigationScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => {
+    ScriptedModel.AnswerFor.Stub((model, request) => {
       new Heard { What = "case cost", About = TurnOf(request).ToString() + ":" + CaseCost(id).ToString() };
       return script.Answer(model, request);
     });
@@ -480,7 +480,7 @@ void agent_work_is_charged_to_its_assignment_as_it_spends_and_held_to_what_is_le
   runas (Lars) { Case(id).Assignment.SetBudget(0.0045m); }
   runas (Sana) {
     var script = SettlementScript(Case(id));
-    ScriptedAnswer.Stub((model, request) => { new Heard { What = "asked to settle" }; return script.Answer(model, request); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { new Heard { What = "asked to settle" }; return script.Answer(model, request); });
     var outcome = Settle(Case(id));
     Assert.Equal(AgentTaskStatus.Stopped, outcome.Status);
     Assert.Contains("no room left in the limit set for assignment:", outcome.Problem);
