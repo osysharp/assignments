@@ -90,7 +90,7 @@ AgentCast TheWorkshopsAgents(Repair r) {
 /// asked to look into the fault. The script is made when a model is asked, from the repair as it stands then: the
 /// agent whose model it is reads the one repair there is.
 void TheAgentsAnswer(bool coordinatorDown = false) {
-  ScriptedAnswer.Stub((model, request) => {
+  ScriptedModel.AnswerFor.Stub((model, request) => {
     if (coordinatorDown && AgentCast.AskedAgent(request) == "ServiceCoordinator" && AgentCast.FirstAsked(request).Contains("The customer says:")) {
       throw new ExternalServiceException("The model did not answer.");
     }

@@ -153,7 +153,7 @@ void what_an_agent_proposes_while_working_for_an_assignment_is_the_assignments_t
       Says.Tool(Actions.Of(ReadFaultLog), MachineArg(press)),
       Says.Tool("E41 fourteen times: the pilot valve is worn.", Actions.Of(OrderPart), PartArgs(press, "Pilot valve PV-3")),
       Says.HandBack(new Diagnosis { Cause = "A worn pilot valve." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var outcome = Diagnose(JobBy(job), press);
     Assert.True(outcome.Waiting);
     task = outcome.Task;
